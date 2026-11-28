@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { apiGet } from "./movies.server";
-import type { City, Film, ListResult } from "./movies.types";
+import type { Announcement, City, Film, ListResult } from "./movies.types";
 
 const FALLBACK_ERROR = "Movie listings are unavailable right now. Please try again shortly.";
 
@@ -44,3 +44,32 @@ export const getComingSoon = createServerFn({ method: "GET" })
       return { data: [], error: FALLBACK_ERROR };
     }
   });
+
+export const getAnnouncements = createServerFn({ method: "GET" })
+  .inputValidator((d) =>
+    z.object({ limit: z.number().int().min(1).max(100), offset: z.number().int().min(0) }).parse(d),
+  )
+  .handler(async ({ data }): Promise<ListResult<Announcement>> => {
+    try {
+      const r = await apiGet<Announcement[]>(
+        `/ott/announcements?limit=${data.limit}&offset=${data.offset}`,
+      );
+      return { data: r };
+    } catch (e) {
+      console.error(e);
+      return { data: [], error: "News is unavailable right now. Please try again shortly." };
+    }
+  });
+
+/** Total stored articles, summed from the API's per-status counts (the list endpoint has no total). */
+export const getAnnouncementsTotal = createServerFn({ method: "GET" }).handler(
+  async (): Promise<{ total: number | null }> => {
+    try {
+      const r = await apiGet<{ byStatus: { n: number }[] }>("/api/v1/announcements/stats");
+      return { total: r.byStatus.reduce((sum, row) => sum + row.n, 0) };
+    } catch (e) {
+      console.error(e);
+      return { total: null };
+    }
+  },
+);

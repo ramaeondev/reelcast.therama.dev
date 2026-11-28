@@ -1,0 +1,179 @@
+import { useState } from "react";
+import { format, formatDistanceToNowStrict, parseISO } from "date-fns";
+import { ExternalLink, Sparkles } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import type { Announcement } from "@/lib/movies.types";
+import { cn } from "@/lib/utils";
+
+// Card layout follows news.therama.dev's StoryCard: source + time line, headline,
+// AI summary, chips, image on the right, and an external-link button.
+
+const COLORS = [
+  "bg-indigo-500",
+  "bg-emerald-500",
+  "bg-amber-500",
+  "bg-rose-500",
+  "bg-sky-500",
+  "bg-violet-500",
+  "bg-teal-500",
+];
+
+function domainOf(url: string): string {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return "";
+  }
+}
+
+/** Publisher favicon with a coloured monogram fallback. */
+function SourceFavicon({
+  domain,
+  name,
+  size = 16,
+}: {
+  domain: string;
+  name: string;
+  size?: number;
+}) {
+  const [failed, setFailed] = useState(false);
+  const style = { width: size, height: size };
+  if (failed || !domain) {
+    const color = COLORS[(name.charCodeAt(0) || 0) % COLORS.length];
+    return (
+      <span
+        aria-hidden="true"
+        style={{ ...style, fontSize: Math.max(9, size * 0.55) }}
+        className={cn(
+          "inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white",
+          color,
+        )}
+      >
+        {name.charAt(0).toUpperCase()}
+      </span>
+    );
+  }
+  return (
+    <img
+      src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=32`}
+      alt=""
+      width={size}
+      height={size}
+      loading="lazy"
+      decoding="async"
+      onError={() => setFailed(true)}
+      style={style}
+      className="shrink-0 rounded-sm"
+    />
+  );
+}
+
+/** Publisher-hosted image. Disappears if it fails to load. */
+function StoryImage({ src, className }: { src: string | null; className?: string }) {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed || !src.startsWith("https://")) return null;
+  return (
+    <img
+      src={src}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className={cn("bg-muted object-cover", className)}
+    />
+  );
+}
+
+export function NewsCard({ item }: { item: Announcement }) {
+  const { ai } = item;
+  const source = item.publisher || item.source_name;
+  const published = item.published_at ? parseISO(item.published_at) : null;
+  const titles = ai.titles.slice(0, 3);
+  return (
+    <article className="group relative flex gap-3 rounded-lg border bg-card p-4 transition-colors hover:bg-muted/50">
+      <div className="min-w-0 flex-1">
+        <div className="mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5 font-medium text-foreground/80">
+            <SourceFavicon domain={domainOf(item.source_url)} name={source} />
+            {source}
+          </span>
+          {published && (
+            <>
+              <span aria-hidden="true">·</span>
+              <time dateTime={item.published_at} title={format(published, "d MMM yyyy, h:mm a")}>
+                {formatDistanceToNowStrict(published, { addSuffix: true })}
+              </time>
+            </>
+          )}
+          {item.duplicate_count > 0 && (
+            <span className="text-primary">
+              +{item.duplicate_count} more source{item.duplicate_count > 1 ? "s" : ""}
+            </span>
+          )}
+          {ai.isOtt && <Badge variant="secondary">OTT</Badge>}
+          {ai.category && ai.category !== "other" && (
+            <Badge variant="secondary" className="capitalize">
+              {ai.category.replace(/_/g, " ")}
+            </Badge>
+          )}
+        </div>
+        <h3 className="line-clamp-3 text-base font-semibold leading-snug tracking-tight sm:text-lg">
+          {/* The whole card is clickable via this stretched link. */}
+          <a
+            href={item.source_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="after:absolute after:inset-0 after:rounded-lg focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+          >
+            {item.title}
+          </a>
+        </h3>
+        {ai.summary && (
+          <p className="mt-1.5 line-clamp-3 text-sm text-muted-foreground">
+            <Sparkles
+              className="mr-1 inline h-3.5 w-3.5 -translate-y-px text-primary"
+              aria-label="AI summary"
+            />
+            {ai.summary}
+          </p>
+        )}
+        {titles.length > 0 && (
+          <ul className="mt-2.5 flex flex-wrap gap-1.5" aria-label="Titles mentioned">
+            {titles.map((t) => {
+              const platform = t.platform?.name ?? t.platformText;
+              return (
+                <li
+                  key={`${t.title}-${platform}`}
+                  className="inline-flex items-center rounded-full border border-primary/30 px-2 py-0.5 text-xs font-medium text-foreground/80"
+                >
+                  {t.title}
+                  {platform && <span className="ml-1 text-muted-foreground">· {platform}</span>}
+                </li>
+              );
+            })}
+            {ai.titles.length > titles.length && (
+              <li className="px-1 text-xs text-muted-foreground">
+                +{ai.titles.length - titles.length}
+              </li>
+            )}
+          </ul>
+        )}
+      </div>
+      <StoryImage
+        src={item.image_url}
+        className="hidden h-20 w-32 shrink-0 self-center rounded-md sm:block md:h-24 md:w-40"
+      />
+      <a
+        href={item.source_url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="relative z-10 -mr-1 -mt-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-background hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        aria-label={`Read at ${source} (opens in new tab)`}
+        title={`Read at ${source}`}
+      >
+        <ExternalLink className="h-4 w-4" />
+      </a>
+    </article>
+  );
+}

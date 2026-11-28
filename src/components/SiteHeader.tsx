@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { Clapperboard } from "lucide-react";
 
-const linkCls = "rounded-full px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground";
+const linkCls =
+  "rounded-full px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground";
 const activeCls = "bg-secondary text-foreground";
 
 export function SiteHeader() {
@@ -15,7 +16,12 @@ export function SiteHeader() {
           <span className="font-display text-xl font-bold tracking-tight">Reelcast</span>
         </Link>
         <nav className="flex items-center gap-1">
-          <Link to="/" className={linkCls} activeProps={{ className: activeCls }} activeOptions={{ exact: true, includeSearch: false }}>
+          <Link
+            to="/"
+            className={linkCls}
+            activeProps={{ className: activeCls }}
+            activeOptions={{ exact: true, includeSearch: false }}
+          >
             Now showing
           </Link>
           <Link to="/calendar" className={linkCls} activeProps={{ className: activeCls }}>
@@ -23,6 +29,9 @@ export function SiteHeader() {
           </Link>
           <Link to="/ott" className={linkCls} activeProps={{ className: activeCls }}>
             OTT releases
+          </Link>
+          <Link to="/news" className={linkCls} activeProps={{ className: activeCls }}>
+            OTT news
           </Link>
         </nav>
       </div>
