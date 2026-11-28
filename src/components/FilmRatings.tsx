@@ -14,8 +14,8 @@ function Score({ label, title, children }: { label: string; title: string; child
 }
 
 /**
- * Compact "IMDb 8.2 · MC 90 · 🍅 93% · 🍿 91%" line (full names in tooltips and for screen readers).
- * Renders nothing until ott-api has a score for the film.
+ * Compact "IMDb 8.2 · 🍅 93% · 🍿 91%" line (full names in tooltips and for screen readers).
+ * Renders nothing until a score is available for the film.
  */
 export function FilmRatings({
   ratings,
@@ -25,9 +25,8 @@ export function FilmRatings({
   className?: string;
 }) {
   if (!ratings) return null;
-  const { imdb, imdbId, imdbVotes, metacritic, tomatometer, popcornmeter } = ratings;
-  if (imdb == null && metacritic == null && tomatometer == null && popcornmeter == null)
-    return null;
+  const { imdb, imdbId, imdbVotes, tomatometer, popcornmeter } = ratings;
+  if (imdb == null && tomatometer == null && popcornmeter == null) return null;
   const imdbTitle = `IMDb ${imdb?.toFixed(1)}/10${imdbVotes ? ` from ${imdbVotes.toLocaleString("en-IN")} votes` : ""}`;
 
   return (
@@ -51,22 +50,6 @@ export function FilmRatings({
             IMDb {imdb.toFixed(1)}
           </span>
         ))}
-      {metacritic != null && (
-        <Score label="Metacritic" title={`Metacritic Metascore: ${metacritic}/100`}>
-          <span
-            aria-hidden="true"
-            className={cn(
-              "inline-block size-2 rounded-sm",
-              metacritic >= 61
-                ? "bg-[#00ce7a]"
-                : metacritic >= 40
-                  ? "bg-[#ffbd3f]"
-                  : "bg-[#ff6874]",
-            )}
-          />
-          <span aria-hidden="true">MC</span> {metacritic}
-        </Score>
-      )}
       {tomatometer != null && (
         <Score
           label="Rotten Tomatoes Tomatometer"

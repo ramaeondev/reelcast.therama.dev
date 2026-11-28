@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { apiGet } from "./movies.server";
+import { enrichMoviesWithMdblist } from "./mdblist.server";
 import type { Announcement, City, Film, ListResult } from "./movies.types";
 
 const FALLBACK_ERROR = "Movie listings are unavailable right now. Please try again shortly.";
@@ -24,7 +25,7 @@ export const getNowShowing = createServerFn({ method: "GET" })
       const r = await apiGet<{ data: Film[] }>(
         `/api/v1/movies/now-showing?city=${encodeURIComponent(data.city)}`,
       );
-      return { data: r.data };
+      return { data: await enrichMoviesWithMdblist(r.data) };
     } catch (e) {
       console.error(e);
       return { data: [], error: FALLBACK_ERROR };
@@ -38,7 +39,7 @@ export const getComingSoon = createServerFn({ method: "GET" })
       const r = await apiGet<{ data: Film[] }>(
         `/api/v1/movies/coming-soon?status=all&city=${encodeURIComponent(data.city)}`,
       );
-      return { data: r.data };
+      return { data: await enrichMoviesWithMdblist(r.data) };
     } catch (e) {
       console.error(e);
       return { data: [], error: FALLBACK_ERROR };

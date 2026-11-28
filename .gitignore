@@ -23,3 +23,5 @@ TestResults.xml
 ### Node / tooling ###
 node_modules/
 .claude/
+.env*
+!.env.example

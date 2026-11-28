@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { FilmRatings } from "@/components/FilmRatings";
 
 describe("FilmRatings", () => {
-  it("shows IMDb (linked, new tab), Metacritic and both Rotten Tomatoes meters", () => {
+  it("shows IMDb (linked, new tab) and both Rotten Tomatoes meters", () => {
     render(
       <FilmRatings
         ratings={{
@@ -19,7 +19,7 @@ describe("FilmRatings", () => {
     const imdb = screen.getByRole("link", { name: /IMDb\s*8\.4/ });
     expect(imdb).toHaveAttribute("href", "https://www.imdb.com/title/tt31378509/");
     expect(imdb).toHaveAttribute("target", "_blank");
-    expect(screen.getByTitle(/Metacritic Metascore: 90/)).toHaveTextContent("MC 90");
+    expect(screen.queryByTitle(/Metacritic/)).not.toBeInTheDocument();
     expect(screen.getByTitle(/Tomatometer \(critics\): 93% — Fresh/)).toHaveTextContent("93%");
     expect(screen.getByTitle(/Popcornmeter \(audience\): 41%/)).toHaveTextContent("41%");
   });
