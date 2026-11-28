@@ -45,31 +45,48 @@ export const getComingSoon = createServerFn({ method: "GET" })
     }
   });
 
+export const ARTICLE_STATUSES = ["done", "pending"] as const;
+export type ArticleStatus = (typeof ARTICLE_STATUSES)[number];
+
+/** done = AI analysis finished; pending = not analysed yet (queued, retrying or failed). */
+const isDone = (a: Announcement) => a.ai.status === "done";
+
 export const getAnnouncements = createServerFn({ method: "GET" })
   .inputValidator((d) =>
-    z.object({ limit: z.number().int().min(1).max(100), offset: z.number().int().min(0) }).parse(d),
+    z
+      .object({
+        limit: z.number().int().min(1).max(100),
+        offset: z.number().int().min(0),
+        status: z.enum(ARTICLE_STATUSES),
+      })
+      .parse(d),
   )
   .handler(async ({ data }): Promise<ListResult<Announcement>> => {
     try {
       const r = await apiGet<Announcement[]>(
-        `/ott/announcements?limit=${data.limit}&offset=${data.offset}`,
+        `/ott/announcements?status=${data.status}&limit=${data.limit}&offset=${data.offset}`,
       );
-      return { data: r };
+      // An ott-api build without the status filter ignores it; keep each tab to its own articles anyway.
+      return { data: r.filter((a) => isDone(a) === (data.status === "done")) };
     } catch (e) {
       console.error(e);
-      return { data: [], error: "News is unavailable right now. Please try again shortly." };
+      return { data: [], error: "Articles are unavailable right now. Please try again shortly." };
     }
   });
 
-/** Total stored articles, summed from the API's per-status counts (the list endpoint has no total). */
-export const getAnnouncementsTotal = createServerFn({ method: "GET" }).handler(
-  async (): Promise<{ total: number | null }> => {
+/** Article counts per tab, from the API's per-status counts (the list endpoint has no total). */
+export const getAnnouncementTotals = createServerFn({ method: "GET" }).handler(
+  async (): Promise<Record<ArticleStatus, number> | null> => {
     try {
-      const r = await apiGet<{ byStatus: { n: number }[] }>("/api/v1/announcements/stats");
-      return { total: r.byStatus.reduce((sum, row) => sum + row.n, 0) };
+      const r = await apiGet<{ byStatus: { status: string; n: number }[] }>(
+        "/api/v1/announcements/stats",
+      );
+      const totals = { done: 0, pending: 0 };
+      for (const row of r.byStatus) totals[row.status === "done" ? "done" : "pending"] += row.n;
+      return totals;
     } catch (e) {
       console.error(e);
-      return { total: null };
+      return null;
     }
   },
 );

@@ -22,6 +22,9 @@ export function SiteHeader() {
             activeProps={{ className: activeCls }}
             activeOptions={{ exact: true, includeSearch: false }}
           >
+            Articles
+          </Link>
+          <Link to="/now-showing" className={linkCls} activeProps={{ className: activeCls }}>
             Now showing
           </Link>
           <Link to="/calendar" className={linkCls} activeProps={{ className: activeCls }}>
@@ -29,9 +32,6 @@ export function SiteHeader() {
           </Link>
           <Link to="/ott" className={linkCls} activeProps={{ className: activeCls }}>
             OTT releases
-          </Link>
-          <Link to="/news" className={linkCls} activeProps={{ className: activeCls }}>
-            OTT news
           </Link>
         </nav>
       </div>

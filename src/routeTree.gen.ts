@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as NewsRouteImport } from './routes/news'
+import { Route as NowShowingRouteImport } from './routes/now-showing'
 import { Route as OttRouteImport } from './routes/ott'
 import { Route as StatusRouteImport } from './routes/status'
 
@@ -30,6 +31,11 @@ const NewsRoute = NewsRouteImport.update({
   path: '/news',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NowShowingRoute = NowShowingRouteImport.update({
+  id: '/now-showing',
+  path: '/now-showing',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OttRoute = OttRouteImport.update({
   id: '/ott',
   path: '/ott',
@@ -45,6 +51,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/calendar': typeof CalendarRoute
   '/news': typeof NewsRoute
+  '/now-showing': typeof NowShowingRoute
   '/ott': typeof OttRoute
   '/status': typeof StatusRoute
 }
@@ -52,6 +59,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/calendar': typeof CalendarRoute
   '/news': typeof NewsRoute
+  '/now-showing': typeof NowShowingRoute
   '/ott': typeof OttRoute
   '/status': typeof StatusRoute
 }
@@ -60,21 +68,30 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/calendar': typeof CalendarRoute
   '/news': typeof NewsRoute
+  '/now-showing': typeof NowShowingRoute
   '/ott': typeof OttRoute
   '/status': typeof StatusRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/calendar' | '/news' | '/ott' | '/status'
+  fullPaths: '/' | '/calendar' | '/news' | '/now-showing' | '/ott' | '/status'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/calendar' | '/news' | '/ott' | '/status'
-  id: '__root__' | '/' | '/calendar' | '/news' | '/ott' | '/status'
+  to: '/' | '/calendar' | '/news' | '/now-showing' | '/ott' | '/status'
+  id:
+    | '__root__'
+    | '/'
+    | '/calendar'
+    | '/news'
+    | '/now-showing'
+    | '/ott'
+    | '/status'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CalendarRoute: typeof CalendarRoute
   NewsRoute: typeof NewsRoute
+  NowShowingRoute: typeof NowShowingRoute
   OttRoute: typeof OttRoute
   StatusRoute: typeof StatusRoute
 }
@@ -102,6 +119,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NewsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/now-showing': {
+      id: '/now-showing'
+      path: '/now-showing'
+      fullPath: '/now-showing'
+      preLoaderRoute: typeof NowShowingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ott': {
       id: '/ott'
       path: '/ott'
@@ -123,6 +147,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CalendarRoute: CalendarRoute,
   NewsRoute: NewsRoute,
+  NowShowingRoute: NowShowingRoute,
   OttRoute: OttRoute,
   StatusRoute: StatusRoute,
 }

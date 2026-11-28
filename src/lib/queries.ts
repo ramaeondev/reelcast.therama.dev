@@ -1,11 +1,12 @@
 import { queryOptions } from "@tanstack/react-query";
 import {
   getAnnouncements,
-  getAnnouncementsTotal,
+  getAnnouncementTotals,
   getCities,
   getComingSoon,
   getNowShowing,
 } from "./movies.functions";
+import type { ArticleStatus } from "./movies.functions";
 import { getStatus } from "./status.functions";
 
 const STALE = 1000 * 60 * 30;
@@ -30,10 +31,11 @@ export const comingSoonQuery = (city: string) =>
 export const NEWS_PER_PAGE = [12, 24, 48, 96] as const;
 export const NEWS_DEFAULT_PER_PAGE = 24;
 
-export const announcementsQuery = (page: number, perPage: number) =>
+export const announcementsQuery = (status: ArticleStatus, page: number, perPage: number) =>
   queryOptions({
-    queryKey: ["announcements", page, perPage],
-    queryFn: () => getAnnouncements({ data: { limit: perPage, offset: (page - 1) * perPage } }),
+    queryKey: ["announcements", status, page, perPage],
+    queryFn: () =>
+      getAnnouncements({ data: { status, limit: perPage, offset: (page - 1) * perPage } }),
     // Don't hold onto the fallback for long when the API failed.
     staleTime: (q) => (q.state.data?.error ? 0 : 1000 * 60 * 5),
   });
@@ -49,9 +51,9 @@ export const statusQuery = () =>
     refetchInterval: STATUS_REFRESH_MS,
   });
 
-export const announcementsTotalQuery = () =>
+export const announcementTotalsQuery = () =>
   queryOptions({
-    queryKey: ["announcements-total"],
-    queryFn: () => getAnnouncementsTotal(),
-    staleTime: (q) => (q.state.data?.total == null ? 0 : 1000 * 60 * 5),
+    queryKey: ["announcement-totals"],
+    queryFn: () => getAnnouncementTotals(),
+    staleTime: (q) => (q.state.data == null ? 0 : 1000 * 60 * 5),
   });
