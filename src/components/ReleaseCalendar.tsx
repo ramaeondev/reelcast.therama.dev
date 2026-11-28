@@ -133,7 +133,7 @@ export function ReleaseCalendar({ events, view, date, onChange }: Props) {
                     ))}
                   </div>
                   {selected.link && (
-                    <a href={selected.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
+                    <a href={selected.link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
                       {selected.linkLabel ?? "Open"} <ExternalLink className="size-3.5" />
                     </a>
                   )}

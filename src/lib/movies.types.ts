@@ -1,5 +1,13 @@
 export type City = { slug: string; name: string };
 
+/** IMDb and Rotten Tomatoes scores from ott-api (each null until published). */
+export type FilmRatings = {
+  imdbId: string | null;
+  imdb: number | null;
+  imdbVotes: number | null;
+  rottenTomatoes: number | null;
+};
+
 export type Film = {
   filmId: string;
   title: string;
@@ -13,6 +21,8 @@ export type Film = {
   durationMin: number | null;
   cities: string[];
   status?: "upcoming" | "released" | "dropped";
+  /** Missing on older ott-api builds. */
+  ratings?: FilmRatings | null;
 };
 
 export type ListResult<T> = { data: T[]; error?: string };

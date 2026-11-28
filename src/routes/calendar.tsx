@@ -44,7 +44,15 @@ function toEvent(f: Film, nowShowing: boolean): CalEvent | null {
     title: f.title,
     date: f.releaseDate,
     image: f.posterVertical,
-    meta: [f.languages.join(", "), f.certificate, f.durationMin ? `${f.durationMin} min` : null].filter(Boolean).join(" · "),
+    meta: [
+      f.languages.join(", "),
+      f.certificate,
+      f.durationMin ? `${f.durationMin} min` : null,
+      f.ratings?.imdb != null ? `IMDb ${f.ratings.imdb.toFixed(1)}` : null,
+      f.ratings?.rottenTomatoes != null ? `Rotten Tomatoes ${f.ratings.rottenTomatoes}%` : null,
+    ]
+      .filter(Boolean)
+      .join(" · "),
     tags: f.genres,
     label: nowShowing && !upcoming ? "In theatres" : f.status === "dropped" ? "Dropped" : upcoming ? "Releasing" : "Released",
     tone: f.status === "dropped" ? "muted" : upcoming ? "primary" : "accent",
