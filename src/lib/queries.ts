@@ -6,6 +6,7 @@ import {
   getComingSoon,
   getNowShowing,
 } from "./movies.functions";
+import { getStatus } from "./status.functions";
 
 const STALE = 1000 * 60 * 30;
 
@@ -35,6 +36,17 @@ export const announcementsQuery = (page: number, perPage: number) =>
     queryFn: () => getAnnouncements({ data: { limit: perPage, offset: (page - 1) * perPage } }),
     // Don't hold onto the fallback for long when the API failed.
     staleTime: (q) => (q.state.data?.error ? 0 : 1000 * 60 * 5),
+  });
+
+export const STATUS_REFRESH_MS = 30_000;
+
+/** Hidden /status page: always fresh, refetched every 30 seconds while open. */
+export const statusQuery = () =>
+  queryOptions({
+    queryKey: ["status"],
+    queryFn: () => getStatus(),
+    staleTime: 0,
+    refetchInterval: STATUS_REFRESH_MS,
   });
 
 export const announcementsTotalQuery = () =>
