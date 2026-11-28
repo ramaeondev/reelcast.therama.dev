@@ -1,11 +1,15 @@
 export type City = { slug: string; name: string };
 
-/** IMDb and Metacritic scores from ott-api (each null until published). */
+/** IMDb, Metacritic and Rotten Tomatoes scores from ott-api (each null until published). */
 export type FilmRatings = {
   imdbId: string | null;
   imdb: number | null;
   imdbVotes: number | null;
   metacritic: number | null;
+  /** Rotten Tomatoes critics % (missing on older ott-api builds). */
+  tomatometer?: number | null;
+  /** Rotten Tomatoes audience % (missing on older ott-api builds). */
+  popcornmeter?: number | null;
 };
 
 export type Film = {

@@ -50,6 +50,8 @@ function toEvent(f: Film, nowShowing: boolean): CalEvent | null {
       f.durationMin ? `${f.durationMin} min` : null,
       f.ratings?.imdb != null ? `IMDb ${f.ratings.imdb.toFixed(1)}` : null,
       f.ratings?.metacritic != null ? `Metacritic ${f.ratings.metacritic}` : null,
+      f.ratings?.tomatometer != null ? `Tomatometer ${f.ratings.tomatometer}%` : null,
+      f.ratings?.popcornmeter != null ? `Popcornmeter ${f.ratings.popcornmeter}%` : null,
     ]
       .filter(Boolean)
       .join(" · "),

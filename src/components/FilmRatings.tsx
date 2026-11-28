@@ -1,7 +1,22 @@
+import type { ReactNode } from "react";
 import type { FilmRatings as Ratings } from "@/lib/movies.types";
 import { cn } from "@/lib/utils";
 
-/** "IMDb 8.4 · Metacritic 90" line. Renders nothing until ott-api has a score for the film. */
+const badge = "inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-semibold tabular-nums";
+
+function Score({ label, title, children }: { label: string; title: string; children: ReactNode }) {
+  return (
+    <span title={title} className={cn(badge, "border text-foreground")}>
+      <span className="sr-only">{label} </span>
+      {children}
+    </span>
+  );
+}
+
+/**
+ * Compact "IMDb 8.2 · MC 90 · 🍅 93% · 🍿 91%" line (full names in tooltips and for screen readers).
+ * Renders nothing until ott-api has a score for the film.
+ */
 export function FilmRatings({
   ratings,
   className,
@@ -9,44 +24,67 @@ export function FilmRatings({
   ratings: Ratings | null | undefined;
   className?: string;
 }) {
-  if (!ratings || (ratings.imdb == null && ratings.metacritic == null)) return null;
-  const imdbUrl = ratings.imdbId ? `https://www.imdb.com/title/${ratings.imdbId}/` : null;
+  if (!ratings) return null;
+  const { imdb, imdbId, imdbVotes, metacritic, tomatometer, popcornmeter } = ratings;
+  if (imdb == null && metacritic == null && tomatometer == null && popcornmeter == null)
+    return null;
+  const imdbTitle = `IMDb ${imdb?.toFixed(1)}/10${imdbVotes ? ` from ${imdbVotes.toLocaleString("en-IN")} votes` : ""}`;
+
   return (
     <p className={cn("flex flex-wrap items-center gap-1.5 text-xs", className)}>
-      {ratings.imdb != null &&
-        (imdbUrl ? (
+      {imdb != null &&
+        (imdbId ? (
           <a
-            href={imdbUrl}
+            href={`https://www.imdb.com/title/${imdbId}/`}
             target="_blank"
             rel="noopener noreferrer"
-            title={`IMDb ${ratings.imdb.toFixed(1)}/10${ratings.imdbVotes ? ` from ${ratings.imdbVotes.toLocaleString("en-IN")} votes` : ""} (opens IMDb in a new tab)`}
-            className="relative z-10 inline-flex items-center gap-1 rounded bg-[#f5c518] px-1.5 py-0.5 font-bold text-black hover:brightness-95"
+            title={`${imdbTitle} (opens IMDb in a new tab)`}
+            className={cn(
+              badge,
+              "relative z-10 bg-[#f5c518] font-bold text-black hover:brightness-95",
+            )}
           >
-            IMDb <span className="tabular-nums">{ratings.imdb.toFixed(1)}</span>
+            IMDb {imdb.toFixed(1)}
           </a>
         ) : (
-          <span className="inline-flex items-center gap-1 rounded bg-[#f5c518] px-1.5 py-0.5 font-bold text-black">
-            IMDb <span className="tabular-nums">{ratings.imdb.toFixed(1)}</span>
+          <span title={imdbTitle} className={cn(badge, "bg-[#f5c518] font-bold text-black")}>
+            IMDb {imdb.toFixed(1)}
           </span>
         ))}
-      {ratings.metacritic != null && (
-        <span
-          title={`Metacritic Metascore: ${ratings.metacritic}/100`}
-          className="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-semibold text-foreground"
-        >
+      {metacritic != null && (
+        <Score label="Metacritic" title={`Metacritic Metascore: ${metacritic}/100`}>
           <span
             aria-hidden="true"
             className={cn(
               "inline-block size-2 rounded-sm",
-              ratings.metacritic >= 61
+              metacritic >= 61
                 ? "bg-[#00ce7a]"
-                : ratings.metacritic >= 40
+                : metacritic >= 40
                   ? "bg-[#ffbd3f]"
                   : "bg-[#ff6874]",
             )}
           />
-          Metacritic <span className="tabular-nums">{ratings.metacritic}</span>
-        </span>
+          <span aria-hidden="true">MC</span> {metacritic}
+        </Score>
+      )}
+      {tomatometer != null && (
+        <Score
+          label="Rotten Tomatoes Tomatometer"
+          title={`Rotten Tomatoes Tomatometer (critics): ${tomatometer}% — ${tomatometer >= 60 ? "Fresh" : "Rotten"}`}
+        >
+          <span aria-hidden="true">{tomatometer >= 60 ? "🍅" : "🟢"}</span> {tomatometer}%
+        </Score>
+      )}
+      {popcornmeter != null && (
+        <Score
+          label="Rotten Tomatoes Popcornmeter"
+          title={`Rotten Tomatoes Popcornmeter (audience): ${popcornmeter}%`}
+        >
+          <span aria-hidden="true" className={popcornmeter >= 60 ? undefined : "grayscale"}>
+            🍿
+          </span>{" "}
+          {popcornmeter}%
+        </Score>
       )}
     </p>
   );
