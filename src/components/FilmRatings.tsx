@@ -1,7 +1,7 @@
 import type { FilmRatings as Ratings } from "@/lib/movies.types";
 import { cn } from "@/lib/utils";
 
-/** "IMDb 8.4 · 🍅 91%" line. Renders nothing until ott-api has a score for the film. */
+/** "IMDb 8.4 · Metacritic 90" line. Renders nothing until ott-api has a score for the film. */
 export function FilmRatings({
   ratings,
   className,
@@ -9,7 +9,7 @@ export function FilmRatings({
   ratings: Ratings | null | undefined;
   className?: string;
 }) {
-  if (!ratings || (ratings.imdb == null && ratings.rottenTomatoes == null)) return null;
+  if (!ratings || (ratings.imdb == null && ratings.metacritic == null)) return null;
   const imdbUrl = ratings.imdbId ? `https://www.imdb.com/title/${ratings.imdbId}/` : null;
   return (
     <p className={cn("flex flex-wrap items-center gap-1.5 text-xs", className)}>
@@ -29,14 +29,23 @@ export function FilmRatings({
             IMDb <span className="tabular-nums">{ratings.imdb.toFixed(1)}</span>
           </span>
         ))}
-      {ratings.rottenTomatoes != null && (
+      {ratings.metacritic != null && (
         <span
-          title={`Rotten Tomatoes Tomatometer: ${ratings.rottenTomatoes}%`}
+          title={`Metacritic Metascore: ${ratings.metacritic}/100`}
           className="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-semibold text-foreground"
         >
-          <span aria-hidden="true">{ratings.rottenTomatoes >= 60 ? "🍅" : "🤢"}</span>
-          <span className="sr-only">Rotten Tomatoes</span>
-          <span className="tabular-nums">{ratings.rottenTomatoes}%</span>
+          <span
+            aria-hidden="true"
+            className={cn(
+              "inline-block size-2 rounded-sm",
+              ratings.metacritic >= 61
+                ? "bg-[#00ce7a]"
+                : ratings.metacritic >= 40
+                  ? "bg-[#ffbd3f]"
+                  : "bg-[#ff6874]",
+            )}
+          />
+          Metacritic <span className="tabular-nums">{ratings.metacritic}</span>
         </span>
       )}
     </p>
