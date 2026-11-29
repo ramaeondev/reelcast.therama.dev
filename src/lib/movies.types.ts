@@ -12,6 +12,36 @@ export type FilmRatings = {
   popcornmeter?: number | null;
 };
 
+export type OttReleaseSource = {
+  source: string;
+  articleTitle: string;
+  url: string;
+  publishedAt: string | null;
+  evidence: string;
+  observedDate: string;
+};
+
+export type OttRelease = {
+  id: string;
+  title: string;
+  mediaType: "movie" | "tv";
+  season: string | null;
+  platformKey: string;
+  platformName: string;
+  releaseDate: string;
+  languages: string[];
+  tmdbId: number | null;
+  tmdbTitle: string | null;
+  tmdbConfidence: number | null;
+  tmdbMatchStatus: "matched" | "low_confidence" | "not_found";
+  posterUrl: string | null;
+  backdropUrl: string | null;
+  ratings: FilmRatings | null;
+  needsReview: boolean;
+  sources: OttReleaseSource[];
+  conflictingDates: string[];
+};
+
 export type Film = {
   filmId: string;
   title: string;

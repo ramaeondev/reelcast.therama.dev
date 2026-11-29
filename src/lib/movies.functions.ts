@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { apiGet } from "./movies.server";
 import { enrichMoviesWithMdblist } from "./mdblist.server";
-import type { Announcement, City, Film, ListResult } from "./movies.types";
+import type { Announcement, City, Film, ListResult, OttRelease } from "./movies.types";
 
 const FALLBACK_ERROR = "Movie listings are unavailable right now. Please try again shortly.";
 
@@ -45,6 +45,30 @@ export const getComingSoon = createServerFn({ method: "GET" })
       return { data: [], error: FALLBACK_ERROR };
     }
   });
+
+/** Fetch every current OTT release row, including publisher evidence, TMDB artwork and ratings. */
+export const getOttReleases = createServerFn({ method: "GET" }).handler(
+  async (): Promise<ListResult<OttRelease>> => {
+    const pageSize = 200;
+    const releases: OttRelease[] = [];
+    try {
+      for (let offset = 0; offset < 2_000; offset += pageSize) {
+        const page = await apiGet<{ data: OttRelease[] }>(
+          "/api/v1/ott-releases?limit=" + pageSize + "&offset=" + offset,
+        );
+        releases.push(...page.data);
+        if (page.data.length < pageSize) break;
+      }
+      return { data: releases };
+    } catch (e) {
+      console.error(e);
+      return {
+        data: [],
+        error: "OTT release listings are unavailable right now. Please try again shortly.",
+      };
+    }
+  },
+);
 
 export const ARTICLE_STATUSES = ["done", "pending"] as const;
 export type ArticleStatus = (typeof ARTICLE_STATUSES)[number];
