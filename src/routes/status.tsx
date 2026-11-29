@@ -1,4 +1,4 @@
-import { createFileRoute, type ErrorComponentProps } from "@tanstack/react-router";
+import { createFileRoute, redirect, type ErrorComponentProps } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
@@ -17,13 +17,20 @@ import {
 import { statusQuery, STATUS_REFRESH_MS } from "@/lib/queries";
 import { aiHealth, ago, until, type IngestRun, type Tone } from "@/lib/status.types";
 import { cn } from "@/lib/utils";
+import { getAdminSession } from "@/lib/admin-auth.functions";
+import { AdminSignOutButton } from "@/components/AdminSignOutButton";
 
 /**
  * Hidden operations page for ott-api (AI queue, DeepSeek keys, feeds, movie ingest runs).
- * Not linked from the site and marked noindex; it is not access-controlled, and shows only what
- * ott-api's public stats endpoints already return.
+ * Not linked from the site, marked noindex, and gated by the server-verified admin session.
  */
 export const Route = createFileRoute("/status")({
+  beforeLoad: async ({ location }) => {
+    const session = await getAdminSession();
+    if (!session.authenticated) {
+      throw redirect({ to: "/admin/login", search: { redirect: location.href } });
+    }
+  },
   loader: ({ context }) => context.queryClient.ensureQueryData(statusQuery()),
   head: () => ({
     meta: [{ title: "Status — Reelcast" }, { name: "robots", content: "noindex, nofollow" }],
@@ -151,6 +158,7 @@ function StatusPage() {
         <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
           <RefreshCw className={cn("size-4", isFetching && "animate-spin")} /> Refresh
         </Button>
+        <AdminSignOutButton />
       </div>
 
       <div className="mt-6 space-y-4">

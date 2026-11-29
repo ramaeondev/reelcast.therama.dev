@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
@@ -16,9 +16,17 @@ import {
 import { STATUS_REFRESH_MS, statusQuery } from "@/lib/queries";
 import { ago, type OttReleaseScraperStatus, type Tone } from "@/lib/status.types";
 import { cn } from "@/lib/utils";
+import { getAdminSession } from "@/lib/admin-auth.functions";
+import { AdminSignOutButton } from "@/components/AdminSignOutButton";
 
 /** Unlinked, noindex operations page for OTT harvesting. */
 export const Route = createFileRoute("/ott-status")({
+  beforeLoad: async ({ location }) => {
+    const session = await getAdminSession();
+    if (!session.authenticated) {
+      throw redirect({ to: "/admin/login", search: { redirect: location.href } });
+    }
+  },
   loader: ({ context }) => context.queryClient.ensureQueryData(statusQuery()),
   head: () => ({
     meta: [
@@ -141,6 +149,7 @@ function OttStatusPage() {
         <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
           <RefreshCw className={cn("size-4", isFetching && "animate-spin")} /> Refresh
         </Button>
+        <AdminSignOutButton />
       </div>
 
       <div className="mt-6 space-y-4">
