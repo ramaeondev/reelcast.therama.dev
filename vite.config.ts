@@ -15,6 +15,15 @@ export default defineConfig(({ command, mode }) => {
     process.env.MDBLIST_API_KEY = env.MDBLIST_API_KEY;
   }
 
+  // Local dev only: make git-ignored admin secrets available to server functions. Production
+  // credentials should be configured as server-side Worker secrets, never baked into the build.
+  if (command === "serve") {
+    const adminEnv = loadEnv(mode, process.cwd(), "ADMIN_");
+    for (const [key, value] of Object.entries(adminEnv)) {
+      if (!process.env[key]) process.env[key] = value;
+    }
+  }
+
   return {
     plugins: [
       tailwindcss(),

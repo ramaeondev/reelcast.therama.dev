@@ -1,14 +1,18 @@
 import { createServerFn } from "@tanstack/react-start";
-import { apiGet } from "./movies.server";
+import { apiGetAdmin } from "./movies.server";
+import { isAdminSessionValid } from "./admin-session.server";
 import type { AnnouncementStats, IngestRun, StatusResult } from "./status.types";
 
 /** ott-api health for the hidden /status page. Never throws: an unreachable API is itself the status. */
 export const getStatus = createServerFn({ method: "GET" }).handler(
   async (): Promise<StatusResult> => {
     const fetchedAt = new Date().toISOString();
+    if (!(await isAdminSessionValid())) {
+      return { stats: null, runs: [], fetchedAt, error: "Admin login required." };
+    }
     const [stats, runs] = await Promise.allSettled([
-      apiGet<AnnouncementStats>("/api/v1/announcements/stats"),
-      apiGet<{ data: IngestRun[] }>("/api/v1/ingest/runs?limit=8"),
+      apiGetAdmin<AnnouncementStats>("/api/v1/announcements/stats"),
+      apiGetAdmin<{ data: IngestRun[] }>("/api/v1/ingest/runs?limit=8"),
     ]);
     const failures = [stats, runs]
       .filter((r): r is PromiseRejectedResult => r.status === "rejected")
