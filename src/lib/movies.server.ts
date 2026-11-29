@@ -1,4 +1,4 @@
-const BASE = "https://ott-api.therama.dev";
+const BASE = process.env.OTT_API_BASE_URL?.replace(/\/+$/, "") || "https://ott-api.therama.dev";
 // Give up on a hung API so pages show their fallback instead of loading forever.
 const TIMEOUT_MS = 15_000;
 

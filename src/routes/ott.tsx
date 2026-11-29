@@ -1,23 +1,37 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { parseISO } from "date-fns";
-import { Construction } from "lucide-react";
 import { ReleaseCalendar, type CalEvent } from "@/components/ReleaseCalendar";
 import { parseDate, parseView, toKey, type CalView } from "@/lib/calendar-search";
-import { OTT_PLATFORMS, OTT_SAMPLE } from "@/lib/ott-sample";
+import { getOttReleases } from "@/lib/movies.functions";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/ott")({
-  validateSearch: (s: Record<string, unknown>): { view?: CalView; date?: string; platform?: string | undefined } => ({
+  validateSearch: (
+    s: Record<string, unknown>,
+  ): {
+    view?: CalView;
+    date?: string;
+    platform?: string | undefined;
+    type?: "all" | "movies" | "series";
+  } => ({
     ...(s["view"] ? { view: parseView(s["view"]) } : {}),
     ...(parseDate(s["date"]) ? { date: parseDate(s["date"]) } : {}),
     ...(typeof s["platform"] === "string" && s["platform"] ? { platform: s["platform"] } : {}),
+    ...(s["type"] === "movies" || s["type"] === "series" ? { type: s["type"] } : {}),
   }),
+  loader: () => getOttReleases(),
   head: () => ({
     meta: [
       { title: "OTT release calendar — Reelcast" },
-      { name: "description", content: "Which movies and shows arrive on which streaming platform, and when." },
+      {
+        name: "description",
+        content: "Indian OTT release dates with publisher evidence, TMDB artwork and ratings.",
+      },
       { property: "og:title", content: "OTT release calendar — Reelcast" },
-      { property: "og:description", content: "Streaming release dates by platform in a calendar view." },
+      {
+        property: "og:description",
+        content: "Streaming release dates by platform, with supporting source articles.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -27,54 +41,153 @@ export const Route = createFileRoute("/ott")({
 
 function OttPage() {
   const search = Route.useSearch();
+  const result = Route.useLoaderData();
   const view = search.view ?? "month";
   const date = search.date ?? "";
   const platform = search.platform ?? "";
+  const type = search.type ?? "all";
   const navigate = Route.useNavigate();
-  const events: CalEvent[] = OTT_SAMPLE.filter((r) => !platform || r.platform === platform).map((r) => ({
-    id: r.id,
-    title: r.title,
-    date: r.date,
-    image: null,
-    meta: `${r.platform} · ${r.kind === "movie" ? "Movie" : "Series"} · ${r.languages.join(", ")}${r.theatricalRelease ? ` · In theatres from ${r.theatricalRelease}` : ""}`,
-    tags: [r.platform, r.dateStatus === "confirmed" ? "Confirmed date" : "Proposed date"],
-    label: `${r.platform} · ${r.dateStatus === "confirmed" ? "Confirmed" : "Proposed"}`,
-    tone: r.dateStatus === "confirmed" ? "accent" : "muted",
-  }));
+
+  const typedReleases = result.data.filter((release) => {
+    if (type === "movies") return release.mediaType === "movie";
+    if (type === "series") return release.mediaType === "tv";
+    return true;
+  });
+
+  const platforms = [
+    ...new Map([
+      ["apple-tv-plus", "Apple TV+"],
+      ...typedReleases.map((release) => [release.platformKey, release.platformName] as const),
+    ]).entries(),
+  ].sort(([keyA], [keyB]) => keyA.localeCompare(keyB));
+
+  const events: CalEvent[] = typedReleases
+    .filter((release) => !platform || release.platformKey === platform)
+    .map((release) => {
+      const source = release.sources[0];
+      const details = [
+        release.platformName,
+        release.mediaType === "movie" ? "Movie" : "Series",
+        release.season,
+        release.languages.length ? release.languages.join(", ") : null,
+      ].filter(Boolean);
+      const tags = [
+        release.mediaType === "movie" ? "Movie" : "Series",
+        release.season,
+        release.needsReview ? "Date needs review" : null,
+      ].filter((tag): tag is string => Boolean(tag));
+
+      return {
+        id: release.id,
+        title: release.title,
+        date: release.releaseDate,
+        image: release.posterUrl ?? release.backdropUrl,
+        meta: details.join(" · "),
+        tags,
+        label: release.needsReview
+          ? release.platformName + " · Review date"
+          : release.platformName + " · Reported date",
+        tone: release.needsReview ? "muted" : "accent",
+        link: source?.url ?? null,
+        linkLabel: source ? "Source: " + source.source : "Source article unavailable",
+        sourceName: source?.source ?? null,
+        evidence: source?.evidence ?? null,
+        ratings: release.ratings,
+      };
+    });
 
   return (
     <main className="mx-auto max-w-7xl px-4 py-10">
-      <div className="mb-6 flex items-start gap-3 rounded-xl border border-primary/40 bg-primary/10 p-4">
-        <Construction className="mt-0.5 size-5 shrink-0 text-primary" />
-        <div className="text-sm">
-          <p className="font-semibold">Under development — sample data</p>
-          <p className="text-muted-foreground">The OTT release feed isn't live yet. Titles and dates below are examples and will be replaced by real data.</p>
-        </div>
-      </div>
-      <p className="mb-2 text-sm font-semibold uppercase tracking-[0.25em] text-accent">Streaming</p>
+      <p className="mb-2 text-sm font-semibold uppercase tracking-[0.25em] text-accent">
+        Streaming
+      </p>
       <h1 className="font-display text-4xl font-bold sm:text-5xl">OTT release calendar</h1>
-      <p className="mt-2 text-muted-foreground">What lands on which platform, with confirmed and proposed streaming dates.</p>
-      <div className="mt-6 mb-6 flex flex-wrap gap-2">
-        {["", ...OTT_PLATFORMS].map((p) => (
+      <p className="mt-2 text-muted-foreground">
+        Reported streaming dates, with article evidence and ratings when available.
+      </p>
+
+      {result.error && (
+        <p
+          role="alert"
+          className="mt-6 rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm"
+        >
+          {result.error}
+        </p>
+      )}
+
+      <div className="mt-6 mb-3 flex flex-wrap gap-2" role="tablist" aria-label="OTT release type">
+        {(
+          [
+            ["all", "All"],
+            ["movies", "Movies"],
+            ["series", "Web Series"],
+          ] as const
+        ).map(([key, label]) => (
           <button
-            key={p || "all"}
-            onClick={() => navigate({ search: (s) => ({ ...s, platform: p || undefined }) })}
-            aria-pressed={platform === p}
+            key={key}
+            role="tab"
+            aria-selected={type === key}
+            onClick={() =>
+              navigate({
+                search: (s) => ({
+                  ...s,
+                  type: key === "all" ? undefined : key,
+                  platform: undefined,
+                }),
+              })
+            }
             className={cn(
-              "rounded-full border px-3 py-1.5 text-sm font-medium transition-colors",
-              platform === p ? "border-accent bg-accent text-accent-foreground" : "bg-card/60 text-muted-foreground hover:text-foreground",
+              "rounded-full border px-4 py-2 text-sm font-semibold transition-colors",
+              type === key
+                ? "border-accent bg-accent text-accent-foreground"
+                : "bg-card/60 text-muted-foreground hover:text-foreground",
             )}
           >
-            {p || "All platforms"}
+            {label}
           </button>
         ))}
       </div>
+
+      <div className="mb-6 flex flex-wrap gap-2">
+        {["", ...platforms.map(([key]) => key)].map((key) => {
+          const name =
+            platforms.find(([platformKey]) => platformKey === key)?.[1] ?? "All platforms";
+          return (
+            <button
+              key={key || "all"}
+              onClick={() => navigate({ search: (s) => ({ ...s, platform: key || undefined }) })}
+              aria-pressed={platform === key}
+              className={cn(
+                "rounded-full border px-3 py-1.5 text-sm font-medium transition-colors",
+                platform === key
+                  ? "border-accent bg-accent text-accent-foreground"
+                  : "bg-card/60 text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {name}
+            </button>
+          );
+        })}
+      </div>
+
+      {!result.error && events.length === 0 && (
+        <p className="mb-6 rounded-lg border bg-card/60 p-5 text-sm text-muted-foreground">
+          No reported OTT releases for this platform yet.
+        </p>
+      )}
+
       <ReleaseCalendar
         events={events}
         view={view}
         date={date ? parseISO(date) : new Date()}
-        onChange={(n) =>
-          navigate({ search: (p) => ({ ...p, ...(n.view ? { view: n.view } : {}), ...(n.date ? { date: toKey(n.date) } : {}) }) })
+        onChange={(next) =>
+          navigate({
+            search: (previous) => ({
+              ...previous,
+              ...(next.view ? { view: next.view } : {}),
+              ...(next.date ? { date: toKey(next.date) } : {}),
+            }),
+          })
         }
       />
     </main>

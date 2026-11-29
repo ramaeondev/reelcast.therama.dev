@@ -16,9 +16,17 @@ import {
 import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { Poster } from "@/components/Poster";
+import { FilmRatings } from "@/components/FilmRatings";
+import type { FilmRatings as Ratings } from "@/lib/movies.types";
 import { toKey, type CalView } from "@/lib/calendar-search";
 
 export type CalEvent = {
@@ -32,6 +40,9 @@ export type CalEvent = {
   tone: "primary" | "accent" | "muted";
   link?: string | null;
   linkLabel?: string;
+  sourceName?: string | null;
+  evidence?: string | null;
+  ratings?: Ratings | null;
 };
 
 const toneChip: Record<CalEvent["tone"], string> = {
@@ -61,7 +72,11 @@ export function ReleaseCalendar({ events, view, date, onChange }: Props) {
 
   const step = (dir: 1 | -1) => {
     const d =
-      view === "month" ? addMonths(date, dir) : view === "week" ? addWeeks(date, dir) : addDays(date, dir);
+      view === "month"
+        ? addMonths(date, dir)
+        : view === "week"
+          ? addWeeks(date, dir)
+          : addDays(date, dir);
     onChange({ date: d });
   };
 
@@ -96,7 +111,9 @@ export function ReleaseCalendar({ events, view, date, onChange }: Props) {
               onClick={() => onChange({ view: v })}
               className={cn(
                 "rounded-md px-3 py-1.5 text-sm font-medium capitalize transition-colors",
-                view === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+                view === v
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:text-foreground",
               )}
             >
               {v}
@@ -106,9 +123,21 @@ export function ReleaseCalendar({ events, view, date, onChange }: Props) {
       </div>
 
       {view === "month" && (
-        <MonthView date={date} byDay={byDay} onSelect={setSelected} onDay={(d) => onChange({ view: "day", date: d })} />
+        <MonthView
+          date={date}
+          byDay={byDay}
+          onSelect={setSelected}
+          onDay={(d) => onChange({ view: "day", date: d })}
+        />
       )}
-      {view === "week" && <WeekView date={date} byDay={byDay} onSelect={setSelected} onDay={(d) => onChange({ view: "day", date: d })} />}
+      {view === "week" && (
+        <WeekView
+          date={date}
+          byDay={byDay}
+          onSelect={setSelected}
+          onDay={(d) => onChange({ view: "day", date: d })}
+        />
+      )}
       {view === "day" && <DayView events={byDay.get(toKey(date)) ?? []} onSelect={setSelected} />}
 
       <Dialog open={selected !== null} onOpenChange={(o) => !o && setSelected(null)}>
@@ -123,17 +152,39 @@ export function ReleaseCalendar({ events, view, date, onChange }: Props) {
               </DialogHeader>
               <div className="flex gap-4">
                 {selected.image && (
-                  <Poster src={selected.image} title={selected.title} className="h-44 w-30 shrink-0 rounded-lg" />
+                  <Poster
+                    src={selected.image}
+                    title={selected.title}
+                    className="h-44 w-30 shrink-0 rounded-lg"
+                  />
                 )}
                 <div className="min-w-0 space-y-3">
                   <p className="text-sm text-muted-foreground">{selected.meta}</p>
                   <div className="flex flex-wrap gap-1.5">
                     {selected.tags.map((t) => (
-                      <Badge key={t} variant="secondary">{t}</Badge>
+                      <Badge key={t} variant="secondary">
+                        {t}
+                      </Badge>
                     ))}
                   </div>
+                  {selected.ratings && <FilmRatings ratings={selected.ratings} />}
+                  {selected.evidence && (
+                    <blockquote className="border-l-2 border-primary/50 pl-3 text-sm italic text-muted-foreground">
+                      “{selected.evidence}”
+                    </blockquote>
+                  )}
+                  {selected.sourceName && (
+                    <p className="text-xs text-muted-foreground">
+                      Reported by {selected.sourceName}
+                    </p>
+                  )}
                   {selected.link && (
-                    <a href={selected.link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
+                    <a
+                      href={selected.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+                    >
                       {selected.linkLabel ?? "Open"} <ExternalLink className="size-3.5" />
                     </a>
                   )}
@@ -159,7 +210,10 @@ function Chip({ e, onSelect }: { e: CalEvent; onSelect: (e: CalEvent) => void })
     <button
       onClick={() => onSelect(e)}
       title={e.title}
-      className={cn("block w-full truncate rounded border px-1.5 py-0.5 text-left text-xs font-medium transition hover:brightness-125", toneChip[e.tone])}
+      className={cn(
+        "block w-full truncate rounded border px-1.5 py-0.5 text-left text-xs font-medium transition hover:brightness-125",
+        toneChip[e.tone],
+      )}
     >
       {e.title}
     </button>
@@ -167,19 +221,31 @@ function Chip({ e, onSelect }: { e: CalEvent; onSelect: (e: CalEvent) => void })
 }
 
 function MonthView({ date, byDay, onSelect, onDay }: ViewProps) {
-  const days = eachDayOfInterval({ start: startOfWeek(startOfMonth(date)), end: endOfWeek(endOfMonth(date)) });
+  const days = eachDayOfInterval({
+    start: startOfWeek(startOfMonth(date)),
+    end: endOfWeek(endOfMonth(date)),
+  });
   return (
     <div className="overflow-x-auto">
       <div className="grid min-w-[720px] grid-cols-7">
         {days.slice(0, 7).map((d) => (
-          <div key={`h${d.toISOString()}`} className="border-b px-2 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <div
+            key={`h${d.toISOString()}`}
+            className="border-b px-2 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+          >
             {format(d, "EEE")}
           </div>
         ))}
         {days.map((d) => {
           const list = byDay.get(toKey(d)) ?? [];
           return (
-            <div key={d.toISOString()} className={cn("min-h-28 border-b border-r p-1.5", !isSameMonth(d, date) && "bg-background/40 opacity-50")}>
+            <div
+              key={d.toISOString()}
+              className={cn(
+                "min-h-28 border-b border-r p-1.5",
+                !isSameMonth(d, date) && "bg-background/40 opacity-50",
+              )}
+            >
               <button
                 onClick={() => onDay(d)}
                 className={cn(
@@ -190,9 +256,14 @@ function MonthView({ date, byDay, onSelect, onDay }: ViewProps) {
                 {format(d, "d")}
               </button>
               <div className="space-y-1">
-                {list.slice(0, 3).map((e) => <Chip key={e.id} e={e} onSelect={onSelect} />)}
+                {list.slice(0, 3).map((e) => (
+                  <Chip key={e.id} e={e} onSelect={onSelect} />
+                ))}
                 {list.length > 3 && (
-                  <button onClick={() => onDay(d)} className="px-1 text-xs font-medium text-muted-foreground hover:text-foreground">
+                  <button
+                    onClick={() => onDay(d)}
+                    className="px-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+                  >
                     +{list.length - 3} more
                   </button>
                 )}
@@ -214,14 +285,35 @@ function WeekView({ date, byDay, onSelect, onDay }: ViewProps) {
           const list = byDay.get(toKey(d)) ?? [];
           return (
             <div key={d.toISOString()} className="min-h-96 border-r">
-              <button onClick={() => onDay(d)} className="w-full border-b px-2 py-3 text-left hover:bg-muted/50">
-                <div className="text-xs uppercase tracking-wider text-muted-foreground">{format(d, "EEE")}</div>
-                <div className={cn("font-display text-2xl font-semibold", isToday(d) && "text-primary")}>{format(d, "d")}</div>
+              <button
+                onClick={() => onDay(d)}
+                className="w-full border-b px-2 py-3 text-left hover:bg-muted/50"
+              >
+                <div className="text-xs uppercase tracking-wider text-muted-foreground">
+                  {format(d, "EEE")}
+                </div>
+                <div
+                  className={cn(
+                    "font-display text-2xl font-semibold",
+                    isToday(d) && "text-primary",
+                  )}
+                >
+                  {format(d, "d")}
+                </div>
               </button>
               <div className="space-y-2 p-2">
                 {list.map((e) => (
-                  <button key={e.id} onClick={() => onSelect(e)} className={cn("w-full overflow-hidden rounded-lg border text-left transition hover:brightness-125", toneChip[e.tone])}>
-                    {e.image && <Poster src={e.image} title={e.title} className="aspect-[2/3] w-full" />}
+                  <button
+                    key={e.id}
+                    onClick={() => onSelect(e)}
+                    className={cn(
+                      "w-full overflow-hidden rounded-lg border text-left transition hover:brightness-125",
+                      toneChip[e.tone],
+                    )}
+                  >
+                    {e.image && (
+                      <Poster src={e.image} title={e.title} className="aspect-[2/3] w-full" />
+                    )}
                     <div className="p-1.5 text-xs font-semibold leading-tight">{e.title}</div>
                   </button>
                 ))}
@@ -240,10 +332,21 @@ function DayView({ events, onSelect }: { events: CalEvent[]; onSelect: (e: CalEv
   return (
     <div className="grid gap-3 p-4 sm:grid-cols-2">
       {events.map((e) => (
-        <button key={e.id} onClick={() => onSelect(e)} className="flex gap-4 rounded-xl border bg-background/50 p-3 text-left transition hover:border-primary/50">
+        <button
+          key={e.id}
+          onClick={() => onSelect(e)}
+          className="flex gap-4 rounded-xl border bg-background/50 p-3 text-left transition hover:border-primary/50"
+        >
           <Poster src={e.image} title={e.title} className="h-32 w-22 shrink-0 rounded-md" />
           <div className="min-w-0 space-y-2">
-            <span className={cn("inline-block rounded border px-1.5 py-0.5 text-xs font-medium", toneChip[e.tone])}>{e.label}</span>
+            <span
+              className={cn(
+                "inline-block rounded border px-1.5 py-0.5 text-xs font-medium",
+                toneChip[e.tone],
+              )}
+            >
+              {e.label}
+            </span>
             <div className="font-display text-lg font-semibold leading-tight">{e.title}</div>
             <p className="text-sm text-muted-foreground">{e.meta}</p>
           </div>

@@ -24,6 +24,60 @@ export type AnnouncementStats = {
     error: string;
     nextAttemptAt: string;
   }[];
+  ottReleaseScraper?: OttReleaseScraperStatus | null;
+};
+
+export type OttReleaseScraperStatus = {
+  latestRun: {
+    id: string;
+    trigger: string;
+    status: "running" | "success" | "partial" | "failed" | string;
+    startedAt: string;
+    finishedAt: string | null;
+    fromDate: string | null;
+    toDate: string | null;
+    sourcesTotal: number;
+    articlesDiscovered: number;
+    articlesScraped: number;
+    releasesExtracted: number;
+    releasesStored: number;
+    tmdbMatched: number;
+    conflicts: number;
+    errors: number;
+    deepseekRequests: number;
+    deepseekRetries: number;
+    claudeRequests: number;
+    error?: string | null;
+    stats?: { sourceErrors?: Record<string, string>; ratingsRefreshed?: number } | null;
+  } | null;
+  sourceCoverage: {
+    sourceKey: string;
+    sourceName: string;
+    authority: string;
+    status: "running" | "success" | "partial" | "failed" | string;
+    discovered: number;
+    scraped: number;
+    extracted: number;
+    stored: number;
+    tmdbMatched: number;
+    conflicts: number;
+    errors: number;
+    error: string | null;
+    finishedAt: string | null;
+  }[];
+  modelUsageLatestRun: {
+    provider: string;
+    key: string;
+    requests: number;
+    retries: number;
+    failures: number;
+  }[];
+  ratingCoverage: {
+    matchedTitles: number;
+    ratedTitles: number;
+    imdbRated: number;
+    rottenTomatoesRated: number;
+  };
 };
 
 export type IngestRun = {
