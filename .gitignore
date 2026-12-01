@@ -10,6 +10,7 @@
 .snapshots/
 #Testing Output folder
 .output/
+.wrangler/
 #Extension App-file
 *.app
 #Rapid Application Development File
