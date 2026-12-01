@@ -10,6 +10,7 @@ import {
 } from "./movies.functions";
 import type { ArticleStatus } from "./movies.functions";
 import { getAnalytics, getStatus } from "./status.functions";
+import type { AnalyticsDays } from "./status.types";
 
 const STALE = 1000 * 60 * 30;
 
@@ -67,10 +68,10 @@ export const statusQuery = () =>
     refetchInterval: STATUS_REFRESH_MS,
   });
 
-export const analyticsQuery = () =>
+export const analyticsQuery = (days: AnalyticsDays = "30") =>
   queryOptions({
-    queryKey: ["status-analytics"],
-    queryFn: () => getAnalytics(),
+    queryKey: ["status-analytics", days],
+    queryFn: () => getAnalytics({ data: { days } }),
     staleTime: 60_000,
     refetchInterval: 60_000,
   });

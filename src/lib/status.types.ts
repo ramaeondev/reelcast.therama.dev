@@ -111,7 +111,21 @@ export type StatusResult = {
   error?: string;
 };
 
+export type AnalyticsDays = "7" | "14" | "30" | "90" | "all";
+
+export type PipelineTiming = {
+  key: string;
+  label: string;
+  sampleSize: number;
+  minSec: number | null;
+  avgSec: number | null;
+  medianSec: number | null;
+  p95Sec: number | null;
+  maxSec: number | null;
+};
+
 export type AnalyticsData = {
+  windowDays: number | null;
   overview: {
     totalAnnouncements: number;
     ottAnnouncements: number;
@@ -257,6 +271,52 @@ export type AnalyticsData = {
       failures: number;
     }[];
     claudeDailyUsage: { day: string; requests: number }[];
+  };
+  timeAnalytics: {
+    timings: PipelineTiming[];
+    hourlyAnnouncements: {
+      hour: number;
+      published: number;
+      discovered: number;
+      analyzed: number;
+    }[];
+    hourlyNotifications: {
+      hour: number;
+      slack: number;
+      telegram: number;
+    }[];
+    aiTokensDaily: {
+      day: string;
+      inputTokens: number;
+      outputTokens: number;
+      articles: number;
+    }[];
+    upcomingTimeline: {
+      day: string;
+      ottMovies: number;
+      ottTv: number;
+      theatrical: number;
+    }[];
+    dateChangesDaily: {
+      day: string;
+      count: number;
+    }[];
+    theatricalDuration: {
+      activeCount: number;
+      deactivatedCount: number;
+      avgDaysInTheatres: number | null;
+      medianDaysInTheatres: number | null;
+      minDaysInTheatres: number | null;
+      maxDaysInTheatres: number | null;
+    } | null;
+    pvrIngestRuns: {
+      id: string;
+      trigger: string;
+      status: string;
+      startedAt: string;
+      finishedAt: string | null;
+      durationSec: number | null;
+    }[];
   };
 };
 

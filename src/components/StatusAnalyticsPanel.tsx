@@ -1,6 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { useState, type ReactNode } from "react";
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Line,
+  LineChart,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   ChartContainer,
@@ -20,15 +32,22 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { analyticsQuery } from "@/lib/queries";
-import { ago, type Tone } from "@/lib/status.types";
+import { ago, type AnalyticsDays, type Tone } from "@/lib/status.types";
 import { cn } from "@/lib/utils";
-import type { ReactNode } from "react";
 
 const toneCls: Record<Tone, string> = {
   ok: "border-emerald-500/30 bg-emerald-500/15 text-emerald-300",
   warn: "border-amber-500/30 bg-amber-500/15 text-amber-300",
   bad: "border-red-500/30 bg-red-500/15 text-red-300",
 };
+
+const DAY_OPTIONS: { value: AnalyticsDays; label: string }[] = [
+  { value: "7", label: "7d" },
+  { value: "14", label: "14d" },
+  { value: "30", label: "30d" },
+  { value: "90", label: "90d" },
+  { value: "all", label: "All" },
+];
 
 function Pill({ tone, children }: { tone: Tone; children: ReactNode }) {
   return (
@@ -89,9 +108,27 @@ function fmtCompact(n: number): string {
   return String(n);
 }
 
+function fmtDurationSec(sec: number | null): string {
+  if (sec === null || Number.isNaN(sec)) return "—";
+  if (sec < 1) return `${sec.toFixed(2)}s`;
+  if (sec < 60) return `${sec.toFixed(1).replace(/\.0$/, "")}s`;
+  if (sec < 3600) {
+    const m = Math.floor(sec / 60);
+    const s = Math.round(sec % 60);
+    return s > 0 ? `${m}m ${s}s` : `${m}m`;
+  }
+  const h = Math.floor(sec / 3600);
+  const m = Math.round((sec % 3600) / 60);
+  return m > 0 ? `${h}h ${m}m` : `${h}h`;
+}
+
 function fmtDayShort(day: string): string {
   const parts = day.split("-");
   return parts.length === 3 ? `${parts[1]}/${parts[2]}` : day;
+}
+
+function fmtHour(hour: number): string {
+  return `${String(hour).padStart(2, "0")}:00`;
 }
 
 function formatLabel(value: string): string {
@@ -125,8 +162,36 @@ const notifConfig = {
   failed: { label: "Failed", color: "#f87171" },
 } satisfies ChartConfig;
 
+const hourlyAnnConfig = {
+  published: { label: "Published", color: "#60a5fa" },
+  discovered: { label: "Ingested", color: "#a78bfa" },
+  analyzed: { label: "AI analyzed", color: "#34d399" },
+} satisfies ChartConfig;
+
+const hourlyNotifConfig = {
+  slack: { label: "Slack sent", color: "#34d399" },
+  telegram: { label: "Telegram sent", color: "#38bdf8" },
+} satisfies ChartConfig;
+
+const tokensDailyConfig = {
+  inputTokens: { label: "Input tokens", color: "#60a5fa" },
+  outputTokens: { label: "Output tokens", color: "#f59e0b" },
+} satisfies ChartConfig;
+
+const scrapeDurationConfig = {
+  durationSec: { label: "Duration (s)", color: "#a78bfa" },
+  releasesStored: { label: "Stored", color: "#34d399" },
+} satisfies ChartConfig;
+
+const upcomingWaveConfig = {
+  ottMovies: { label: "OTT Movies", color: "#a78bfa" },
+  ottTv: { label: "OTT TV", color: "#38bdf8" },
+  theatrical: { label: "Theatrical", color: "#f59e0b" },
+} satisfies ChartConfig;
+
 export function StatusAnalyticsPanel({ now }: { now: number }) {
-  const { data, isLoading, error } = useQuery(analyticsQuery());
+  const [days, setDays] = useState<AnalyticsDays>("30");
+  const { data, isLoading, isFetching, error } = useQuery(analyticsQuery(days));
 
   if (isLoading) {
     return (
@@ -151,6 +216,9 @@ export function StatusAnalyticsPanel({ now }: { now: number }) {
 
   const a = data.analytics;
   const ov = a.overview;
+  const ta = a.timeAnalytics;
+  const windowLabel = days === "all" ? "all time" : `last ${days} days`;
+
   const ottPct = ov.totalAnnouncements
     ? Math.round((100 * ov.ottAnnouncements) / ov.totalAnnouncements)
     : 0;
@@ -172,6 +240,28 @@ export function StatusAnalyticsPanel({ now }: { now: number }) {
 
   return (
     <div className="space-y-6">
+      {/* Time-range selector bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background/40 px-4 py-2.5">
+        <div className="text-xs text-muted-foreground">
+          Time window for trends, timings & hourly charts:{" "}
+          <span className="font-semibold text-foreground">{windowLabel}</span>
+          {isFetching && <span className="ml-2 text-accent">Updating…</span>}
+        </div>
+        <div className="flex items-center gap-1">
+          {DAY_OPTIONS.map((opt) => (
+            <Button
+              key={opt.value}
+              size="sm"
+              variant={days === opt.value ? "default" : "ghost"}
+              className="h-7 px-2.5 text-xs"
+              onClick={() => setDays(opt.value)}
+            >
+              {opt.label}
+            </Button>
+          ))}
+        </div>
+      </div>
+
       {/* Executive KPI Strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <KpiCard
@@ -206,9 +296,126 @@ export function StatusAnalyticsPanel({ now }: { now: number }) {
         />
       </div>
 
-      {/* 1. News & AI Classification */}
+      {/* Pipeline Timings & Latency (Min / Median / Mean / p95 / Max) */}
+      <Section
+        title="Pipeline timings & latency"
+        note={`${windowLabel} · min / median / mean / p95 / max`}
+      >
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Pipeline stage</TableHead>
+                <TableHead className="text-right">Samples</TableHead>
+                <TableHead className="text-right">Min</TableHead>
+                <TableHead className="text-right">Median (p50)</TableHead>
+                <TableHead className="text-right">Mean (avg)</TableHead>
+                <TableHead className="text-right">p95</TableHead>
+                <TableHead className="text-right">Max</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {ta.timings.map((t) => (
+                <TableRow key={t.key}>
+                  <TableCell className="font-medium">{t.label}</TableCell>
+                  <TableCell className="text-right tabular-nums text-muted-foreground">
+                    {t.sampleSize.toLocaleString()}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {fmtDurationSec(t.minSec)}
+                  </TableCell>
+                  <TableCell className="text-right font-semibold tabular-nums text-emerald-300">
+                    {fmtDurationSec(t.medianSec)}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {fmtDurationSec(t.avgSec)}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums text-amber-300">
+                    {fmtDurationSec(t.p95Sec)}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums text-muted-foreground">
+                    {fmtDurationSec(t.maxSec)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </Section>
+
+      {/* Hourly Activity Patterns (IST 00:00 - 23:00) */}
       <div className="grid gap-4 lg:grid-cols-2">
-        <Section title="Article ingestion & OTT yield" note="last 30 days (IST)">
+        <Section title="Hourly news & AI activity" note={`IST (00–23h) · ${windowLabel}`}>
+          <ChartContainer config={hourlyAnnConfig} className="h-60 w-full">
+            <AreaChart data={ta.hourlyAnnouncements} margin={{ left: -12, right: 8 }}>
+              <CartesianGrid vertical={false} strokeDasharray="3 3" />
+              <XAxis
+                dataKey="hour"
+                tickFormatter={fmtHour}
+                tickLine={false}
+                axisLine={false}
+                interval={3}
+              />
+              <YAxis tickLine={false} axisLine={false} width={40} />
+              <ChartTooltip content={<ChartTooltipContent />} />
+              <ChartLegend content={<ChartLegendContent />} />
+              <Area
+                type="monotone"
+                dataKey="published"
+                stroke="var(--color-published)"
+                fill="var(--color-published)"
+                fillOpacity={0.15}
+                strokeWidth={2}
+              />
+              <Area
+                type="monotone"
+                dataKey="discovered"
+                stroke="var(--color-discovered)"
+                fill="var(--color-discovered)"
+                fillOpacity={0.12}
+                strokeWidth={1.5}
+              />
+              <Area
+                type="monotone"
+                dataKey="analyzed"
+                stroke="var(--color-analyzed)"
+                fill="var(--color-analyzed)"
+                fillOpacity={0.2}
+                strokeWidth={2}
+              />
+            </AreaChart>
+          </ChartContainer>
+        </Section>
+
+        <Section title="Hourly notification deliveries" note={`IST (00–23h) · ${windowLabel}`}>
+          <ChartContainer config={hourlyNotifConfig} className="h-60 w-full">
+            <BarChart data={ta.hourlyNotifications} margin={{ left: -12, right: 8 }}>
+              <CartesianGrid vertical={false} strokeDasharray="3 3" />
+              <XAxis
+                dataKey="hour"
+                tickFormatter={fmtHour}
+                tickLine={false}
+                axisLine={false}
+                interval={3}
+              />
+              <YAxis tickLine={false} axisLine={false} width={35} />
+              <ChartTooltip content={<ChartTooltipContent />} />
+              <ChartLegend content={<ChartLegendContent />} />
+              <Bar dataKey="slack" stackId="hn" fill="var(--color-slack)" />
+              <Bar
+                dataKey="telegram"
+                stackId="hn"
+                fill="var(--color-telegram)"
+                radius={[4, 4, 0, 0]}
+              />
+            </BarChart>
+          </ChartContainer>
+        </Section>
+      </div>
+
+      {/* 1. News & AI Classification + Daily Token Trend */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Section title="Article ingestion & OTT yield" note={`${windowLabel} (IST)`}>
           {a.announcements.dailyTrend.length > 0 ? (
             <ChartContainer config={trendConfig} className="h-64 w-full">
               <AreaChart data={a.announcements.dailyTrend} margin={{ left: -12, right: 8 }}>
@@ -253,6 +460,46 @@ export function StatusAnalyticsPanel({ now }: { now: number }) {
           )}
         </Section>
 
+        <Section title="Daily AI token consumption" note={`${windowLabel} (IST)`}>
+          {ta.aiTokensDaily.length > 0 ? (
+            <ChartContainer config={tokensDailyConfig} className="h-64 w-full">
+              <AreaChart data={ta.aiTokensDaily} margin={{ left: -4, right: 8 }}>
+                <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                <XAxis
+                  dataKey="day"
+                  tickFormatter={fmtDayShort}
+                  tickLine={false}
+                  axisLine={false}
+                />
+                <YAxis tickFormatter={fmtCompact} tickLine={false} axisLine={false} width={48} />
+                <ChartTooltip content={<ChartTooltipContent />} />
+                <ChartLegend content={<ChartLegendContent />} />
+                <Area
+                  type="monotone"
+                  dataKey="inputTokens"
+                  stroke="var(--color-inputTokens)"
+                  fill="var(--color-inputTokens)"
+                  fillOpacity={0.2}
+                  strokeWidth={2}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="outputTokens"
+                  stroke="var(--color-outputTokens)"
+                  fill="var(--color-outputTokens)"
+                  fillOpacity={0.22}
+                  strokeWidth={2}
+                />
+              </AreaChart>
+            </ChartContainer>
+          ) : (
+            <p className="text-sm text-muted-foreground">No AI token data for this window.</p>
+          )}
+        </Section>
+      </div>
+
+      {/* Category Breakdown + Upcoming Release Wave */}
+      <div className="grid gap-4 lg:grid-cols-2">
         <Section
           title="Articles by AI category"
           note={`${a.announcements.duplicates.duplicateClusters} syndicated clusters`}
@@ -278,6 +525,37 @@ export function StatusAnalyticsPanel({ now }: { now: number }) {
             </ChartContainer>
           ) : (
             <p className="text-sm text-muted-foreground">No category data available.</p>
+          )}
+        </Section>
+
+        <Section title="Upcoming release calendar wave" note="next 60 days">
+          {ta.upcomingTimeline.length > 0 ? (
+            <ChartContainer config={upcomingWaveConfig} className="h-64 w-full">
+              <BarChart data={ta.upcomingTimeline} margin={{ left: -12, right: 8 }}>
+                <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                <XAxis
+                  dataKey="day"
+                  tickFormatter={fmtDayShort}
+                  tickLine={false}
+                  axisLine={false}
+                />
+                <YAxis tickLine={false} axisLine={false} width={35} />
+                <ChartTooltip content={<ChartTooltipContent />} />
+                <ChartLegend content={<ChartLegendContent />} />
+                <Bar dataKey="ottMovies" stackId="u" fill="var(--color-ottMovies)" />
+                <Bar dataKey="ottTv" stackId="u" fill="var(--color-ottTv)" />
+                <Bar
+                  dataKey="theatrical"
+                  stackId="u"
+                  fill="var(--color-theatrical)"
+                  radius={[4, 4, 0, 0]}
+                />
+              </BarChart>
+            </ChartContainer>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              No upcoming releases in the next 60 days.
+            </p>
           )}
         </Section>
       </div>
@@ -370,7 +648,7 @@ export function StatusAnalyticsPanel({ now }: { now: number }) {
         </Section>
       </div>
 
-      {/* 2. OTT Releases & Scrape Pipeline */}
+      {/* 2. OTT Releases & Scrape Duration Trend */}
       <div className="grid gap-4 lg:grid-cols-2">
         <Section title="OTT releases by platform" note="top 10 platforms">
           {topPlatforms.length > 0 ? (
@@ -404,57 +682,44 @@ export function StatusAnalyticsPanel({ now }: { now: number }) {
           )}
         </Section>
 
-        <Section title="OTT release languages & sources">
-          <div className="space-y-4">
-            <div>
-              <div className="mb-2 text-xs font-medium text-muted-foreground">Top languages</div>
-              <div className="flex flex-wrap gap-2">
-                {a.ottReleases.byLanguage.map((l) => (
-                  <span
-                    key={l.language}
-                    className="inline-flex items-center gap-1.5 rounded-md border bg-background/50 px-2.5 py-1 text-xs"
-                  >
-                    <span className="font-medium capitalize">{l.language}</span>
-                    <span className="tabular-nums text-muted-foreground">{l.count}</span>
-                  </span>
-                ))}
-              </div>
-            </div>
-            <div>
-              <div className="mb-2 text-xs font-medium text-muted-foreground">
-                Source observation contributions
-              </div>
-              <div className="max-h-44 overflow-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Source</TableHead>
-                      <TableHead>Authority</TableHead>
-                      <TableHead className="text-right">Observations</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {a.ottReleases.sourceContributions.map((src) => (
-                      <TableRow key={src.sourceKey}>
-                        <TableCell className="text-xs font-medium">{src.sourceName}</TableCell>
-                        <TableCell className="text-xs capitalize text-muted-foreground">
-                          {src.authority}
-                        </TableCell>
-                        <TableCell className="text-right text-xs tabular-nums">
-                          {src.observations}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            </div>
-          </div>
+        <Section title="OTT scrape duration & yield" note="last 20 runs">
+          {a.ottReleases.scrapeRuns.length > 0 ? (
+            <ChartContainer config={scrapeDurationConfig} className="h-64 w-full">
+              <LineChart data={a.ottReleases.scrapeRuns} margin={{ left: -8, right: 8 }}>
+                <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                <XAxis
+                  dataKey="id"
+                  tickFormatter={(v) => `#${v}`}
+                  tickLine={false}
+                  axisLine={false}
+                />
+                <YAxis tickLine={false} axisLine={false} width={45} />
+                <ChartTooltip content={<ChartTooltipContent />} />
+                <ChartLegend content={<ChartLegendContent />} />
+                <Line
+                  type="monotone"
+                  dataKey="durationSec"
+                  stroke="var(--color-durationSec)"
+                  strokeWidth={2}
+                  dot={{ r: 3 }}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="releasesStored"
+                  stroke="var(--color-releasesStored)"
+                  strokeWidth={2}
+                  dot={{ r: 3 }}
+                />
+              </LineChart>
+            </ChartContainer>
+          ) : (
+            <p className="text-sm text-muted-foreground">No OTT scrape runs recorded.</p>
+          )}
         </Section>
       </div>
 
-      {/* OTT Scrape Run Funnel History */}
-      <Section title="OTT scrape run history" note="last 14 runs">
+      {/* OTT Scrape Run Funnel History Table */}
+      <Section title="OTT scrape run history" note="last 20 runs">
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
@@ -493,7 +758,7 @@ export function StatusAnalyticsPanel({ now }: { now: number }) {
                       {ago(r.startedAt, now)}
                     </TableCell>
                     <TableCell className="text-right tabular-nums">
-                      {r.durationSec !== null ? `${r.durationSec}s` : "—"}
+                      {fmtDurationSec(r.durationSec)}
                     </TableCell>
                     <TableCell className="text-right tabular-nums">
                       {r.articlesDiscovered}
@@ -530,8 +795,46 @@ export function StatusAnalyticsPanel({ now }: { now: number }) {
           )}
         </Section>
 
-        <Section title="Theatrical languages, genres & date changes">
+        <Section title="Theatrical lifecycle, languages & genres">
           <div className="space-y-4">
+            {ta.theatricalDuration && (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <KpiCard
+                  label="Avg theatre run"
+                  value={
+                    ta.theatricalDuration.avgDaysInTheatres !== null
+                      ? `${ta.theatricalDuration.avgDaysInTheatres}d`
+                      : "—"
+                  }
+                  sub={`${ta.theatricalDuration.activeCount} active`}
+                />
+                <KpiCard
+                  label="Median run"
+                  value={
+                    ta.theatricalDuration.medianDaysInTheatres !== null
+                      ? `${ta.theatricalDuration.medianDaysInTheatres}d`
+                      : "—"
+                  }
+                  sub={`${ta.theatricalDuration.deactivatedCount} ended`}
+                />
+                <KpiCard
+                  label="Min run"
+                  value={
+                    ta.theatricalDuration.minDaysInTheatres !== null
+                      ? `${ta.theatricalDuration.minDaysInTheatres}d`
+                      : "—"
+                  }
+                />
+                <KpiCard
+                  label="Max run"
+                  value={
+                    ta.theatricalDuration.maxDaysInTheatres !== null
+                      ? `${ta.theatricalDuration.maxDaysInTheatres}d`
+                      : "—"
+                  }
+                />
+              </div>
+            )}
             <div>
               <div className="mb-2 text-xs font-medium text-muted-foreground">
                 Languages (Now Showing / Upcoming)
@@ -563,18 +866,6 @@ export function StatusAnalyticsPanel({ now }: { now: number }) {
                     <span>{g.genre}</span>
                     <span className="tabular-nums text-muted-foreground">{g.count}</span>
                   </span>
-                ))}
-              </div>
-            </div>
-            <div>
-              <div className="mb-2 text-xs font-medium text-muted-foreground">
-                Release date history events
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {a.theatrical.dateChanges.map((d) => (
-                  <Pill key={d.change} tone="ok">
-                    {d.change}: {d.count}
-                  </Pill>
                 ))}
               </div>
             </div>
@@ -655,7 +946,7 @@ export function StatusAnalyticsPanel({ now }: { now: number }) {
 
       {/* 5. Notifications & Delivery */}
       <div className="grid gap-4 lg:grid-cols-2">
-        <Section title="Notification deliveries" note="last 14 days (IST)">
+        <Section title="Notification deliveries" note={`${windowLabel} (IST)`}>
           {a.notifications.dailyVolume.length > 0 ? (
             <ChartContainer config={notifConfig} className="h-56 w-full">
               <BarChart data={a.notifications.dailyVolume} margin={{ left: -12, right: 8 }}>
