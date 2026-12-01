@@ -99,6 +99,54 @@ export const getAnnouncements = createServerFn({ method: "GET" })
     }
   });
 
+/** Fetch one article for its first-party detail page. */
+export const getAnnouncementById = createServerFn({ method: "GET" })
+  .inputValidator((d) => z.object({ id: z.string().min(1).max(200) }).parse(d))
+  .handler(async ({ data }): Promise<{ data: Announcement | null; error?: string }> => {
+    // Try a direct lookup when supported by the API deployment.
+    for (const path of [
+      `/ott/announcements/${encodeURIComponent(data.id)}`,
+      `/api/v1/announcements/${encodeURIComponent(data.id)}`,
+    ]) {
+      try {
+        const response = await apiGet<Announcement | { data: Announcement }>(path);
+        const article = "data" in response ? response.data : response;
+        if (article?.id === data.id) return { data: article };
+      } catch {
+        // Continue to the other supported API path.
+      }
+    }
+
+    // Fall back to the list and counts endpoints used by the articles page, so
+    // direct article URLs work without requiring a dedicated API detail route.
+    try {
+      const stats = await apiGet<{ byStatus: { status: string; n: number }[] }>(
+        "/api/v1/announcements/stats",
+      );
+      const totals = { done: 0, pending: 0 };
+      for (const row of stats.byStatus) {
+        totals[row.status === "done" ? "done" : "pending"] += row.n;
+      }
+
+      const limit = 100;
+      const totalArticles = totals.done + totals.pending;
+      for (const status of ARTICLE_STATUSES) {
+        for (let offset = 0; offset < totalArticles; offset += limit) {
+          const articles = await apiGet<Announcement[]>(
+            `/ott/announcements?status=${status}&limit=${limit}&offset=${offset}`,
+          );
+          const article = articles.find((candidate) => candidate.id === data.id);
+          if (article) return { data: article };
+          if (articles.length < limit) break;
+        }
+      }
+    } catch (e) {
+      console.error(e);
+    }
+
+    return { data: null, error: "This article is unavailable right now." };
+  });
+
 /** Article counts per tab, from the API's per-status counts (the list endpoint has no total). */
 export const getAnnouncementTotals = createServerFn({ method: "GET" }).handler(
   async (): Promise<Record<ArticleStatus, number> | null> => {

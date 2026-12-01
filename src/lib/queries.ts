@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import {
   getAnnouncements,
+  getAnnouncementById,
   getAnnouncementTotals,
   getCities,
   getComingSoon,
@@ -37,6 +38,13 @@ export const announcementsQuery = (status: ArticleStatus, page: number, perPage:
     queryFn: () =>
       getAnnouncements({ data: { status, limit: perPage, offset: (page - 1) * perPage } }),
     // Don't hold onto the fallback for long when the API failed.
+    staleTime: (q) => (q.state.data?.error ? 0 : 1000 * 60 * 5),
+  });
+
+export const announcementQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["announcement", id],
+    queryFn: () => getAnnouncementById({ data: { id } }),
     staleTime: (q) => (q.state.data?.error ? 0 : 1000 * 60 * 5),
   });
 

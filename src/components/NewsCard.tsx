@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { format, formatDistanceToNowStrict, parseISO } from "date-fns";
-import { ExternalLink, Sparkles } from "lucide-react";
+import { ArrowRight, Sparkles } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import type { Announcement } from "@/lib/movies.types";
 import { cn } from "@/lib/utils";
 
 // Card layout follows news.therama.dev's StoryCard: source + time line, headline,
-// AI summary, chips, image on the right, and an external-link button.
+// AI summary, chips, image on the right, and an internal article link.
 
 const COLORS = [
   "bg-indigo-500",
@@ -86,10 +88,14 @@ function StoryImage({ src, className }: { src: string | null; className?: string
 }
 
 export function NewsCard({ item }: { item: Announcement }) {
+  const queryClient = useQueryClient();
   const { ai } = item;
   const source = item.publisher || item.source_name;
   const published = item.published_at ? parseISO(item.published_at) : null;
   const titles = ai.titles.slice(0, 3);
+  const cacheArticle = () => {
+    queryClient.setQueryData(["announcement", item.id], { data: item });
+  };
   return (
     <article className="group relative flex gap-3 rounded-lg border bg-card p-4 transition-colors hover:bg-muted/50">
       <div className="min-w-0 flex-1">
@@ -120,14 +126,14 @@ export function NewsCard({ item }: { item: Announcement }) {
         </div>
         <h3 className="line-clamp-3 text-base font-semibold leading-snug tracking-tight sm:text-lg">
           {/* The whole card is clickable via this stretched link. */}
-          <a
-            href={item.source_url}
-            target="_blank"
-            rel="noopener noreferrer"
+          <Link
+            to="/article/$id"
+            params={{ id: item.id }}
+            onClick={cacheArticle}
             className="after:absolute after:inset-0 after:rounded-lg focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
           >
             {item.title}
-          </a>
+          </Link>
         </h3>
         {ai.summary && (
           <p className="mt-1.5 line-clamp-3 text-sm text-muted-foreground">
@@ -164,16 +170,16 @@ export function NewsCard({ item }: { item: Announcement }) {
         src={item.image_url}
         className="hidden h-20 w-32 shrink-0 self-center rounded-md sm:block md:h-24 md:w-40"
       />
-      <a
-        href={item.source_url}
-        target="_blank"
-        rel="noopener noreferrer"
+      <Link
+        to="/article/$id"
+        params={{ id: item.id }}
+        onClick={cacheArticle}
         className="relative z-10 -mr-1 -mt-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-background hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        aria-label={`Read at ${source} (opens in new tab)`}
-        title={`Read at ${source}`}
+        aria-label="Open article"
+        title="Open article"
       >
-        <ExternalLink className="h-4 w-4" />
-      </a>
+        <ArrowRight className="h-4 w-4" />
+      </Link>
     </article>
   );
 }

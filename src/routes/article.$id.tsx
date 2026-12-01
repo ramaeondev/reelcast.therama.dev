@@ -1,0 +1,145 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { ArrowLeft, ExternalLink, Sparkles } from "lucide-react";
+import { format, formatDistanceToNowStrict, isValid, parseISO } from "date-fns";
+import { announcementQuery } from "@/lib/queries";
+
+export const Route = createFileRoute("/article/$id")({
+  loader: ({ context, params }) =>
+    context.queryClient.ensureQueryData(announcementQuery(params.id)),
+  head: ({ loaderData }) => {
+    const article = loaderData?.data;
+    return {
+      meta: [
+        { title: article ? `${article.title} — Reelcast` : "Article — Reelcast" },
+        ...(article?.ai.summary
+          ? [{ name: "description", content: article.ai.summary }]
+          : []),
+        { property: "og:type", content: "article" },
+      ],
+    };
+  },
+  component: ArticlePage,
+});
+
+function ArticlePage() {
+  const { id } = Route.useParams();
+  const { data: result } = useSuspenseQuery(announcementQuery(id));
+  const article = result.data;
+
+  return (
+    <main className="mx-auto max-w-3xl px-4 py-8 sm:py-10">
+      <Link
+        to="/"
+        className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeft className="size-4" />
+        All articles
+      </Link>
+
+      {!article ? (
+        <section className="rounded-lg border bg-card p-6 sm:p-8" aria-live="polite">
+          <h1 className="font-display text-2xl font-bold">Article unavailable</h1>
+          <p className="mt-2 text-muted-foreground">
+            {result.error ?? "This article could not be found."}
+          </p>
+        </section>
+      ) : (
+        <article>
+          <header>
+            <div className="mb-3 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              <span className="font-medium text-foreground">
+                {article.publisher || article.source_name}
+              </span>
+              {article.published_at && <span aria-hidden="true">·</span>}
+              {article.published_at && <PublishedTime value={article.published_at} />}
+              {article.ai.isOtt && (
+                <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground">
+                  OTT
+                </span>
+              )}
+              {article.ai.category && article.ai.category !== "other" && (
+                <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-medium capitalize text-secondary-foreground">
+                  {article.ai.category.replace(/_/g, " ")}
+                </span>
+              )}
+            </div>
+            <h1 className="font-display text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
+              {article.title}
+            </h1>
+          </header>
+
+          {article.image_url?.startsWith("https://") && (
+            <img
+              src={article.image_url}
+              alt=""
+              loading="eager"
+              decoding="async"
+              referrerPolicy="no-referrer"
+              className="mt-6 max-h-[28rem] w-full rounded-lg bg-muted object-cover"
+            />
+          )}
+
+          <section
+            className="mt-7 rounded-lg border bg-card p-5 sm:p-7"
+            aria-labelledby="summary"
+          >
+            <h2 id="summary" className="flex items-center gap-2 font-display text-xl font-semibold">
+              <Sparkles className="size-4 text-primary" />
+              Article summary
+            </h2>
+            {article.ai.summary ? (
+              <p className="mt-3 whitespace-pre-line leading-relaxed text-foreground/90">
+                {article.ai.summary}
+              </p>
+            ) : (
+              <p className="mt-3 text-muted-foreground">A summary is not available yet.</p>
+            )}
+          </section>
+
+          {article.ai.titles.length > 0 && (
+            <section className="mt-6" aria-labelledby="mentioned-titles">
+            <h2 id="mentioned-titles" className="text-sm font-semibold">
+              Titles mentioned
+            </h2>
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {article.ai.titles.map((title) => {
+                  const platform = title.platform?.name ?? title.platformText;
+                  return (
+                    <li
+                      key={`${title.title}-${platform}`}
+                      className="rounded-full border border-primary/30 px-3 py-1 text-sm"
+                    >
+                      {title.title}
+                      {platform && <span className="text-muted-foreground"> · {platform}</span>}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+
+          <a
+            href={article.source_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-8 inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+          >
+            Read original at {article.publisher || article.source_name}
+            <ExternalLink className="size-4" />
+          </a>
+        </article>
+      )}
+    </main>
+  );
+}
+
+function PublishedTime({ value }: { value: string }) {
+  const date = parseISO(value);
+  if (!isValid(date)) return null;
+  return (
+    <time dateTime={value} title={format(date, "d MMM yyyy, h:mm a")}>
+      {formatDistanceToNowStrict(date, { addSuffix: true })}
+    </time>
+  );
+}
