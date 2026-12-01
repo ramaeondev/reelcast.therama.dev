@@ -1,6 +1,6 @@
 import { createFileRoute, redirect, type ErrorComponentProps } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Activity, BarChart3, Clapperboard, KeyRound, RefreshCw } from "lucide-react";
+import { Activity, BarChart3, Clapperboard, Clock, Cpu, KeyRound, RefreshCw, Rss } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,11 @@ import { AdminSignOutButton } from "@/components/AdminSignOutButton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { OttStatusPanel } from "./ott-status";
 import { StatusAnalyticsPanel } from "@/components/StatusAnalyticsPanel";
-import type { ConfiguredAiKey, DailyKeyMetric } from "@/lib/status.types";
+import type {
+  AnnouncementStats,
+  ConfiguredAiKey,
+  DailyKeyMetric,
+} from "@/lib/status.types";
 
 /**
  * Hidden operations page for ott-api (AI queue, DeepSeek keys, feeds, movie ingest runs).
@@ -255,221 +259,16 @@ function StatusPage() {
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="service" className="mt-5 space-y-4">
-            <div>
-              <h2 className="text-lg font-semibold">Platform health</h2>
-              <p className="text-sm text-muted-foreground">
-                AI queue activity, news feeds, and movie ingest runs.
-              </p>
-            </div>
-            <div className="space-y-4">
-              {health?.why && (
-                <Alert variant="destructive">
-                  <AlertTitle>AI analysis is stuck</AlertTitle>
-                  <AlertDescription>{health.why}</AlertDescription>
-                </Alert>
-              )}
-              {latestRun?.status === "failed" && (
-                <Alert variant="destructive">
-                  <AlertTitle>The last movie ingest failed</AlertTitle>
-                  <AlertDescription>{latestRun.error ?? "No message."}</AlertDescription>
-                </Alert>
-              )}
-
-              {stats && q && health && (
-                <>
-                  <Section title="AI analysis queue">
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-                      <Tile
-                        label="Status"
-                        value={<Pill tone={health.tone}>{health.label}</Pill>}
-                        sub={`checks every ${q.sweepIntervalSeconds}s`}
-                      />
-                      <Tile
-                        label="Waiting now"
-                        value={q.due}
-                        sub={q.due ? `oldest since ${ago(q.oldestDueSince, now)}` : "nothing due"}
-                      />
-                      <Tile
-                        label="Retry scheduled"
-                        value={q.later}
-                        sub="paused key or earlier error"
-                      />
-                      <Tile label="Failed for good" value={q.failed} sub="after 4 attempts" />
-                      <Tile label="Analysed last hour" value={q.analysedLastHour} />
-                      <Tile
-                        label="Last analysed"
-                        value={ago(q.lastAnalysedAt, now)}
-                        sub={
-                          q.lastAnalysedAt ? new Date(q.lastAnalysedAt).toLocaleString() : undefined
-                        }
-                      />
-                    </div>
-                  </Section>
-
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <Section title="Analysed today" note="(UTC)">
-                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                        <Tile label="DeepSeek" value={stats.analysedTodayUtc.deepseek} />
-                        <Tile label="Gemini (first backup)" value={stats.analysedTodayUtc.gemini} />
-                        <Tile
-                          label="Claude (second backup)"
-                          value={stats.analysedTodayUtc.claude}
-                          sub={`limit ${q.claudeDailyLimit}/day`}
-                        />
-                      </div>
-                      <div className="mt-4 text-xs text-muted-foreground">
-                        Claude daily budget used: {claudePct}%
-                      </div>
-                      <Progress value={claudePct} className="mt-2 h-2" />
-                    </Section>
-
-                    <Section title="DeepSeek keys today">
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead>Key</TableHead>
-                            <TableHead className="text-right">Today</TableHead>
-                            <TableHead className="text-right">Last hour</TableHead>
-                            <TableHead />
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {stats.deepseekKeysToday.map((k) => (
-                            <TableRow key={k.key}>
-                              <TableCell>{k.key}</TableCell>
-                              <TableCell className="text-right tabular-nums">{k.n}</TableCell>
-                              <TableCell className="text-right tabular-nums">
-                                {k.last_hour}
-                              </TableCell>
-                              <TableCell>
-                                <Pill tone={k.last_hour > 0 ? "ok" : q.due > 0 ? "warn" : "ok"}>
-                                  {k.last_hour > 0 ? "active" : "idle"}
-                                </Pill>
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                          {stats.deepseekKeysToday.length === 0 && (
-                            <EmptyRow cols={4}>
-                              No DeepSeek key has analysed anything today.
-                            </EmptyRow>
-                          )}
-                        </TableBody>
-                      </Table>
-                    </Section>
-                  </div>
-
-                  <Section title="Recent AI errors" note="(items not yet done)">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Article</TableHead>
-                          <TableHead>Status</TableHead>
-                          <TableHead className="text-right">Tries</TableHead>
-                          <TableHead>Next try</TableHead>
-                          <TableHead>Error</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {stats.recentErrors.map((e) => (
-                          <TableRow key={e.id}>
-                            <TableCell className="min-w-64">{e.title}</TableCell>
-                            <TableCell>
-                              <Pill tone={e.status === "failed" ? "bad" : "warn"}>{e.status}</Pill>
-                            </TableCell>
-                            <TableCell className="text-right tabular-nums">{e.attempts}</TableCell>
-                            <TableCell className="whitespace-nowrap">
-                              {e.status === "failed" ? "—" : until(e.nextAttemptAt, now)}
-                            </TableCell>
-                            <TableCell className="break-words font-mono text-xs">
-                              {e.error}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                        {stats.recentErrors.length === 0 && (
-                          <EmptyRow cols={5}>No errors.</EmptyRow>
-                        )}
-                      </TableBody>
-                    </Table>
-                  </Section>
-                </>
-              )}
-
-              <div className="grid gap-4 md:grid-cols-2">
-                {stats && (
-                  <Section title="Feeds">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Source</TableHead>
-                          <TableHead className="text-right">Articles</TableHead>
-                          <TableHead>Newest</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {stats.bySource.map((s) => {
-                          const stale = !s.newest || now - Date.parse(s.newest) > 72 * 3600_000;
-                          return (
-                            <TableRow key={s.slug}>
-                              <TableCell>{s.slug}</TableCell>
-                              <TableCell className="text-right tabular-nums">{s.n}</TableCell>
-                              <TableCell>
-                                {stale ? (
-                                  <Pill tone="warn">
-                                    {s.newest ? ago(s.newest, now) : "none yet"}
-                                  </Pill>
-                                ) : (
-                                  ago(s.newest, now)
-                                )}
-                              </TableCell>
-                            </TableRow>
-                          );
-                        })}
-                        {stats.bySource.length === 0 && (
-                          <EmptyRow cols={3}>No active feeds.</EmptyRow>
-                        )}
-                      </TableBody>
-                    </Table>
-                  </Section>
-                )}
-
-                <Section title="Movie ingest runs" note="(PVR)">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Run</TableHead>
-                        <TableHead>Trigger</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Started</TableHead>
-                        <TableHead>Took</TableHead>
-                        <TableHead>Error</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {runs.map((r) => (
-                        <TableRow key={r.id}>
-                          <TableCell>#{r.id}</TableCell>
-                          <TableCell>{r.trigger}</TableCell>
-                          <TableCell>
-                            <Pill tone={runTone(r.status)}>{r.status}</Pill>
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            {ago(r.startedAt, now)}
-                          </TableCell>
-                          <TableCell className="tabular-nums">
-                            {r.finishedAt
-                              ? `${Math.round((Date.parse(r.finishedAt) - Date.parse(r.startedAt)) / 1000)}s`
-                              : ""}
-                          </TableCell>
-                          <TableCell className="font-mono text-xs">{r.error ?? ""}</TableCell>
-                        </TableRow>
-                      ))}
-                      {runs.length === 0 && <EmptyRow cols={6}>No runs yet.</EmptyRow>}
-                    </TableBody>
-                  </Table>
-                </Section>
-              </div>
-            </div>
+          <TabsContent value="service" className="mt-5 space-y-5">
+            <PlatformHealthTab
+              stats={stats}
+              q={q}
+              health={health}
+              latestRun={latestRun}
+              runs={runs}
+              claudePct={claudePct}
+              now={now}
+            />
           </TabsContent>
 
           <TabsContent value="harvest" className="mt-5 space-y-4">
@@ -508,6 +307,352 @@ function StatusPage() {
         </Tabs>
       </div>
     </main>
+  );
+}
+
+function PlatformHealthTab({
+  stats,
+  q,
+  health,
+  latestRun,
+  runs,
+  claudePct,
+  now,
+}: {
+  stats: AnnouncementStats | undefined;
+  q: AnnouncementStats["queue"] | undefined;
+  health: ReturnType<typeof aiHealth> | null;
+  latestRun: IngestRun | undefined;
+  runs: IngestRun[];
+  claudePct: number;
+  now: number;
+}) {
+  const nowDate = new Date(now);
+  const inScrapingWindow = nowDate.getUTCHours() === 0;
+  const utcClock = nowDate.toLocaleTimeString([], {
+    timeZone: "UTC",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+  const istClock = nowDate.toLocaleTimeString([], {
+    timeZone: "Asia/Kolkata",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+  const ottLatest = stats?.ottReleaseScraper?.latestRun ?? null;
+  const activeKeysCount = stats?.deepseekKeysToday.filter((k) => k.last_hour > 0).length ?? 0;
+  const totalDeepseekKeys = stats?.deepseekKeysToday.length ?? 0;
+  const totalAnalysedToday = stats
+    ? stats.analysedTodayUtc.deepseek +
+      stats.analysedTodayUtc.gemini +
+      stats.analysedTodayUtc.claude
+    : 0;
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card/60 p-4">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-lg font-semibold">Platform health</h2>
+            <Pill tone={inScrapingWindow ? "warn" : "ok"}>
+              {inScrapingWindow ? "00:00–01:00 UTC · Scraping window" : "01:00–23:59 UTC · Analysis active"}
+            </Pill>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {inScrapingWindow
+              ? "Announcement AI analysis is paused so all 12 DeepSeek keys are dedicated to OTT scraping (10 workers) and PVR disambiguation (1+1)."
+              : "Unified 12-key DeepSeek pool active on announcement analysis, with Gemini and Claude backups."}
+          </p>
+        </div>
+        <div className="flex items-center gap-2 rounded-lg border bg-background/80 px-3 py-2 text-xs text-muted-foreground">
+          <Clock className="size-3.5 shrink-0" />
+          <span className="tabular-nums font-medium text-foreground">{utcClock} UTC</span>
+          <span>·</span>
+          <span className="tabular-nums">{istClock} IST</span>
+        </div>
+      </div>
+
+      {health?.why && (
+        <Alert variant="destructive">
+          <AlertTitle>AI analysis is stuck</AlertTitle>
+          <AlertDescription>{health.why}</AlertDescription>
+        </Alert>
+      )}
+      {latestRun?.status === "failed" && (
+        <Alert variant="destructive">
+          <AlertTitle>The last movie ingest failed</AlertTitle>
+          <AlertDescription>{latestRun.error ?? "No message."}</AlertDescription>
+        </Alert>
+      )}
+
+      {stats && q && health && (
+        <>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Tile
+              label="AI queue"
+              value={<Pill tone={health.tone}>{inScrapingWindow ? "Paused (00–01 UTC)" : health.label}</Pill>}
+              sub={`${q.due} waiting · ${q.later} retry · ${q.failed} failed`}
+            />
+            <Tile
+              label="Unified key pool"
+              value={`${totalDeepseekKeys} DeepSeek`}
+              sub={`${activeKeysCount} active last hour · Gemini + Claude backups`}
+            />
+            <Tile
+              label="OTT scraper (latest)"
+              value={
+                ottLatest ? (
+                  <Pill tone={runTone(ottLatest.status)}>{ottLatest.status}</Pill>
+                ) : (
+                  "—"
+                )
+              }
+              sub={
+                ottLatest
+                  ? `${ottLatest.releasesStored} stored · ${ago(ottLatest.finishedAt ?? ottLatest.startedAt, now)}`
+                  : "no runs yet"
+              }
+            />
+            <Tile
+              label="PVR ingest (latest)"
+              value={latestRun ? <Pill tone={runTone(latestRun.status)}>{latestRun.status}</Pill> : "—"}
+              sub={latestRun ? `${latestRun.trigger} · ${ago(latestRun.startedAt, now)}` : "no runs yet"}
+            />
+          </div>
+
+          <Section title="AI analysis queue" note={`checks every ${q.sweepIntervalSeconds}s`}>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              <Tile label="Waiting now" value={q.due} sub={q.due ? `oldest ${ago(q.oldestDueSince, now)}` : "queue clear"} />
+              <Tile label="Retry scheduled" value={q.later} sub="backoff or cooldown" />
+              <Tile label="Failed" value={q.failed} sub="terminal errors" />
+              <Tile label="Analysed last hour" value={q.analysedLastHour} />
+              <Tile label="Analysed today" value={totalAnalysedToday} sub="UTC total" />
+              <Tile
+                label="Last analysed"
+                value={ago(q.lastAnalysedAt, now)}
+                sub={q.lastAnalysedAt ? new Date(q.lastAnalysedAt).toLocaleString() : undefined}
+              />
+            </div>
+          </Section>
+
+          <div className="grid gap-4 lg:grid-cols-5">
+            <div className="space-y-4 lg:col-span-2">
+              <Section title="Provider mix today" note="(UTC)">
+                <div className="grid grid-cols-3 gap-2.5">
+                  <Tile label="DeepSeek" value={stats.analysedTodayUtc.deepseek} sub="12 keys" />
+                  <Tile label="Gemini" value={stats.analysedTodayUtc.gemini} sub="1st backup" />
+                  <Tile
+                    label="Claude"
+                    value={stats.analysedTodayUtc.claude}
+                    sub={`cap ${q.claudeDailyLimit}/d`}
+                  />
+                </div>
+                <div className="mt-4 flex items-center justify-between text-xs text-muted-foreground">
+                  <span>Claude daily budget used</span>
+                  <span className="tabular-nums font-medium text-foreground">{claudePct}%</span>
+                </div>
+                <Progress value={claudePct} className="mt-2 h-2" />
+                {stats.geminiModelSequence && stats.geminiModelSequence.length > 0 && (
+                  <div className="mt-4 border-t pt-3">
+                    <div className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                      <Cpu className="size-3.5" />
+                      <span>Gemini fallback sequence</span>
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      {stats.geminiModelSequence.map((model, idx) => (
+                        <span
+                          key={model}
+                          className="inline-flex items-center rounded border bg-muted/40 px-1.5 py-0.5 font-mono text-[11px]"
+                        >
+                          {idx + 1}. {model}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </Section>
+
+              {stats.tmdbSuggestions && (
+                <Section title="TMDB disambiguation" note="low-confidence matches">
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                    <Tile label="Low conf." value={stats.tmdbSuggestions.lowConfidence} />
+                    <Tile label="Pending" value={stats.tmdbSuggestions.pending} />
+                    <Tile label="Approved" value={stats.tmdbSuggestions.approved} />
+                    <Tile label="Abstained" value={stats.tmdbSuggestions.abstained} />
+                  </div>
+                </Section>
+              )}
+            </div>
+
+            <div className="lg:col-span-3">
+              <Section title="Unified 12-key DeepSeek pool" note="today UTC">
+                {stats.deepseekKeysToday.length > 0 ? (
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                    {stats.deepseekKeysToday.map((k) => {
+                      const keyNum = Number(/^KEY(\d+)$/i.exec(k.key)?.[1] ?? 0);
+                      const roleLabel =
+                        keyNum >= 11 ? "PVR 1+1 · OTT backup" : keyNum >= 1 ? "OTT primary" : "Unified pool";
+                      const statusTone: Tone = inScrapingWindow
+                        ? "warn"
+                        : k.last_hour > 0
+                          ? "ok"
+                          : q.due > 0
+                            ? "warn"
+                            : "ok";
+                      const statusText = inScrapingWindow
+                        ? "scraping"
+                        : k.last_hour > 0
+                          ? "active"
+                          : "idle";
+
+                      return (
+                        <div
+                          key={k.key}
+                          className="flex flex-col justify-between gap-2 rounded-lg border bg-background/60 p-3"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-mono text-xs font-semibold">{k.key}</span>
+                            <Pill tone={statusTone}>{statusText}</Pill>
+                          </div>
+                          <div className="flex items-baseline justify-between text-xs">
+                            <span className="text-muted-foreground">Today / 1h</span>
+                            <span className="tabular-nums font-medium">
+                              {k.n} <span className="text-muted-foreground">/ {k.last_hour}</span>
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-muted-foreground">{roleLabel}</div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    No DeepSeek key usage recorded today.
+                  </p>
+                )}
+              </Section>
+            </div>
+          </div>
+
+          <Section title="Recent AI errors" note="(items not yet done)">
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Article</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Tries</TableHead>
+                    <TableHead>Next try</TableHead>
+                    <TableHead>Error</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {stats.recentErrors.map((e) => (
+                    <TableRow key={e.id}>
+                      <TableCell className="min-w-64">{e.title}</TableCell>
+                      <TableCell>
+                        <Pill tone={e.status === "failed" ? "bad" : "warn"}>{e.status}</Pill>
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">{e.attempts}</TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        {e.status === "failed" ? "—" : until(e.nextAttemptAt, now)}
+                      </TableCell>
+                      <TableCell className="max-w-md break-words font-mono text-xs">
+                        {e.error}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                  {stats.recentErrors.length === 0 && <EmptyRow cols={5}>No errors.</EmptyRow>}
+                </TableBody>
+              </Table>
+            </div>
+          </Section>
+        </>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        {stats && (
+          <Section
+            title="News feeds"
+            note={`${stats.bySource.length} active sources`}
+          >
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Source</TableHead>
+                    <TableHead className="text-right">Articles</TableHead>
+                    <TableHead>Newest</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {stats.bySource.map((s) => {
+                    const stale = !s.newest || now - Date.parse(s.newest) > 72 * 3600_000;
+                    return (
+                      <TableRow key={s.slug}>
+                        <TableCell className="flex items-center gap-1.5 font-medium">
+                          <Rss className="size-3 text-muted-foreground" />
+                          <span>{s.slug}</span>
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">{s.n}</TableCell>
+                        <TableCell>
+                          {stale ? (
+                            <Pill tone="warn">{s.newest ? ago(s.newest, now) : "none yet"}</Pill>
+                          ) : (
+                            ago(s.newest, now)
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                  {stats.bySource.length === 0 && <EmptyRow cols={3}>No active feeds.</EmptyRow>}
+                </TableBody>
+              </Table>
+            </div>
+          </Section>
+        )}
+
+        <Section title="Movie ingest runs" note="(PVR · 5 metro cities)">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Run</TableHead>
+                  <TableHead>Trigger</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Started</TableHead>
+                  <TableHead>Took</TableHead>
+                  <TableHead>Error</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {runs.map((r) => (
+                  <TableRow key={r.id}>
+                    <TableCell className="font-mono text-xs">#{r.id}</TableCell>
+                    <TableCell>{r.trigger}</TableCell>
+                    <TableCell>
+                      <Pill tone={runTone(r.status)}>{r.status}</Pill>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">{ago(r.startedAt, now)}</TableCell>
+                    <TableCell className="tabular-nums">
+                      {r.finishedAt
+                        ? `${Math.round((Date.parse(r.finishedAt) - Date.parse(r.startedAt)) / 1000)}s`
+                        : "running"}
+                    </TableCell>
+                    <TableCell className="max-w-48 break-words font-mono text-xs">
+                      {r.error ?? "—"}
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {runs.length === 0 && <EmptyRow cols={6}>No runs yet.</EmptyRow>}
+              </TableBody>
+            </Table>
+          </div>
+        </Section>
+      </div>
+    </div>
   );
 }
 

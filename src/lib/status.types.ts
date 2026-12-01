@@ -38,6 +38,14 @@ export type AnnouncementStats = {
   queue: AiQueue;
   analysedTodayUtc: { claude: number; gemini: number; deepseek: number };
   configuredAiKeys?: ConfiguredAiKey[];
+  geminiModelSequence?: string[];
+  tmdbSuggestions?: {
+    lowConfidence: number;
+    pending: number;
+    approved: number;
+    rejected: number;
+    abstained: number;
+  };
   dailyKeyMetrics?: DailyKeyMetric[];
   deepseekKeysToday: { key: string; n: number; last_hour: number }[];
   bySource: { slug: string; n: number; newest: string | null }[];
