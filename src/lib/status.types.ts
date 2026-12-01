@@ -24,9 +24,20 @@ export type DailyKeyMetric = {
   pipelines: string[];
 };
 
+export type ConfiguredAiKey = {
+  provider: "deepseek" | "gemini" | "claude" | string;
+  key: string;
+  pipelines: string[];
+  tasksStarted: number;
+  requests: number;
+  errors: number;
+  failures: number;
+};
+
 export type AnnouncementStats = {
   queue: AiQueue;
   analysedTodayUtc: { claude: number; gemini: number; deepseek: number };
+  configuredAiKeys?: ConfiguredAiKey[];
   dailyKeyMetrics?: DailyKeyMetric[];
   deepseekKeysToday: { key: string; n: number; last_hour: number }[];
   bySource: { slug: string; n: number; newest: string | null }[];

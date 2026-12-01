@@ -22,7 +22,7 @@ import { AdminSignOutButton } from "@/components/AdminSignOutButton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { OttStatusPanel } from "./ott-status";
 import { StatusAnalyticsPanel } from "@/components/StatusAnalyticsPanel";
-import type { DailyKeyMetric } from "@/lib/status.types";
+import type { ConfiguredAiKey, DailyKeyMetric } from "@/lib/status.types";
 
 /**
  * Hidden operations page for ott-api (AI queue, DeepSeek keys, feeds, movie ingest runs).
@@ -489,7 +489,10 @@ function StatusPage() {
                 Daily request errors and exhausted task failures, broken down by provider key.
               </p>
             </div>
-            <KeyErrorsTab metrics={stats?.dailyKeyMetrics ?? []} />
+            <KeyErrorsTab
+              metrics={stats?.dailyKeyMetrics ?? []}
+              configuredKeys={stats?.configuredAiKeys ?? []}
+            />
           </TabsContent>
 
           <TabsContent value="analytics" className="mt-5 space-y-4">
@@ -508,8 +511,58 @@ function StatusPage() {
   );
 }
 
-function KeyErrorsTab({ metrics }: { metrics: DailyKeyMetric[] }) {
-  const totals = metrics.reduce(
+const PIPELINE_LABELS: Record<string, string> = {
+  announcement: "Announcements",
+  ott_release: "OTT Scraping",
+  tmdb_disambiguation: "TMDB Match",
+};
+
+function formatPipelineLabel(pipeline: string) {
+  return PIPELINE_LABELS[pipeline] ?? pipeline.replace(/_/g, " ");
+}
+
+function PipelineBadges({ pipelines }: { pipelines: string[] }) {
+  if (!pipelines.length) return <span className="text-muted-foreground">—</span>;
+  return (
+    <div className="flex flex-wrap gap-1">
+      {pipelines.map((pipeline) => (
+        <span
+          key={pipeline}
+          className="inline-flex items-center rounded-md border border-border/70 bg-muted/50 px-1.5 py-0.5 text-[11px] font-medium text-foreground/85 whitespace-nowrap"
+        >
+          {formatPipelineLabel(pipeline)}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function KeyErrorsTab({
+  metrics,
+  configuredKeys,
+}: {
+  metrics: DailyKeyMetric[];
+  configuredKeys: ConfiguredAiKey[];
+}) {
+  const availableDays = Array.from(new Set(metrics.map((row) => row.day))).sort((a, b) =>
+    b.localeCompare(a),
+  );
+  const [selectedDay, setSelectedDay] = useState<string>("all");
+  const [selectedPipeline, setSelectedPipeline] = useState<string>("all");
+
+  const activeDay = selectedDay === "all" || availableDays.includes(selectedDay) ? selectedDay : "all";
+
+  const filteredMetrics = metrics.filter((row) => {
+    if (activeDay !== "all" && row.day !== activeDay) return false;
+    if (selectedPipeline !== "all" && !row.pipelines.includes(selectedPipeline)) return false;
+    return true;
+  });
+
+  const filteredConfiguredKeys = configuredKeys.filter(
+    (key) => selectedPipeline === "all" || key.pipelines.includes(selectedPipeline),
+  );
+
+  const totals = filteredMetrics.reduce(
     (sum, row) => ({
       tasksStarted: sum.tasksStarted + row.tasksStarted,
       requests: sum.requests + row.requests,
@@ -518,14 +571,88 @@ function KeyErrorsTab({ metrics }: { metrics: DailyKeyMetric[] }) {
     }),
     { tasksStarted: 0, requests: 0, errors: 0, failures: 0 },
   );
-  const keyCount = new Set(metrics.map((row) => row.provider + ":" + row.key)).size;
+  const keyCount = new Set(filteredMetrics.map((row) => row.provider + ":" + row.key)).size;
   const errorPercent = totals.requests ? (100 * totals.errors) / totals.requests : 0;
   const failurePercent = totals.tasksStarted ? (100 * totals.failures) / totals.tasksStarted : 0;
 
+  const dayIndex = activeDay === "all" ? -1 : availableDays.indexOf(activeDay);
+  const hasNewerDay = dayIndex > 0;
+  const hasOlderDay = activeDay === "all" ? availableDays.length > 0 : dayIndex >= 0 && dayIndex < availableDays.length - 1;
+
   return (
     <>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card/50 p-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <label htmlFor="key-report-day" className="text-xs font-medium text-muted-foreground">
+            UTC Day
+          </label>
+          <div className="flex items-center gap-1">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!hasOlderDay}
+              onClick={() => {
+                if (activeDay === "all" && availableDays[0]) setSelectedDay(availableDays[0]);
+                else if (dayIndex >= 0 && availableDays[dayIndex + 1]) setSelectedDay(availableDays[dayIndex + 1]);
+              }}
+              aria-label="Older UTC day"
+            >
+              Prev
+            </Button>
+            <select
+              id="key-report-day"
+              value={activeDay}
+              onChange={(e) => setSelectedDay(e.target.value)}
+              className="h-8 rounded-md border border-input bg-background px-2.5 text-sm shadow-xs focus:outline-none focus:ring-1 focus:ring-ring"
+            >
+              <option value="all">All 30 days</option>
+              {availableDays.map((day, idx) => (
+                <option key={day} value={day}>
+                  {formatUtcDay(day)}
+                  {idx === 0 ? " (Latest)" : ""}
+                </option>
+              ))}
+            </select>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!hasNewerDay}
+              onClick={() => {
+                if (dayIndex > 0 && availableDays[dayIndex - 1]) setSelectedDay(availableDays[dayIndex - 1]);
+              }}
+              aria-label="Newer UTC day"
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <label htmlFor="key-report-pipeline" className="text-xs font-medium text-muted-foreground">
+            Pipeline
+          </label>
+          <select
+            id="key-report-pipeline"
+            value={selectedPipeline}
+            onChange={(e) => setSelectedPipeline(e.target.value)}
+            className="h-8 rounded-md border border-input bg-background px-2.5 text-sm shadow-xs focus:outline-none focus:ring-1 focus:ring-ring"
+          >
+            <option value="all">All pipelines</option>
+            <option value="announcement">Announcements</option>
+            <option value="ott_release">OTT Scraping</option>
+            <option value="tmdb_disambiguation">TMDB Match</option>
+          </select>
+        </div>
+      </div>
+
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        <Tile label="Tracked keys" value={keyCount} sub="in the 30-day window" />
+        <Tile
+          label="Tracked keys"
+          value={keyCount}
+          sub={activeDay === "all" ? "in the 30-day window" : `on ${formatUtcDay(activeDay)}`}
+        />
         <Tile label="Requests" value={totals.requests} />
         <Tile
           label="Request errors"
@@ -540,10 +667,13 @@ function KeyErrorsTab({ metrics }: { metrics: DailyKeyMetric[] }) {
         <Tile label="Tasks started" value={totals.tasksStarted} />
       </div>
 
-      <Section title="Daily errors by provider key" note="UTC · last 30 days">
+      <Section
+        title="Daily errors by provider key"
+        note={activeDay === "all" ? "UTC · last 30 days" : `UTC · ${formatUtcDay(activeDay)}`}
+      >
         <p className="mb-4 text-sm text-muted-foreground">
-          Each row aggregates that key across pipelines for one day. Errors count failed request
-          attempts, including retries; failures count tasks that exhausted that provider key.
+          Each row aggregates that key across its pipelines for one UTC day. Errors count failed
+          request attempts, including retries; failures count tasks that exhausted that provider key.
         </p>
         <div className="overflow-x-auto">
           <Table>
@@ -562,13 +692,13 @@ function KeyErrorsTab({ metrics }: { metrics: DailyKeyMetric[] }) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {metrics.map((row, index) => (
+              {filteredMetrics.map((row, index) => (
                 <TableRow key={row.day + ":" + row.provider + ":" + row.key + ":" + index}>
                   <TableCell className="whitespace-nowrap">{formatUtcDay(row.day)}</TableCell>
                   <TableCell className="capitalize">{row.provider}</TableCell>
-                  <TableCell className="whitespace-nowrap">{row.key}</TableCell>
-                  <TableCell className="min-w-36 text-xs text-muted-foreground">
-                    {row.pipelines.map((pipeline) => pipeline.replace(/_/g, " ")).join(", ") || "—"}
+                  <TableCell className="whitespace-nowrap font-mono text-xs">{row.key}</TableCell>
+                  <TableCell className="min-w-44">
+                    <PipelineBadges pipelines={row.pipelines} />
                   </TableCell>
                   <TableCell className="text-right tabular-nums">{row.tasksStarted}</TableCell>
                   <TableCell className="text-right tabular-nums">{row.requests}</TableCell>
@@ -586,15 +716,51 @@ function KeyErrorsTab({ metrics }: { metrics: DailyKeyMetric[] }) {
                   </TableCell>
                 </TableRow>
               ))}
-              {metrics.length === 0 && (
+              {filteredMetrics.length === 0 && (
                 <EmptyRow cols={10}>
-                  No daily key metrics are available yet. They appear as requests are recorded.
+                  No key metrics match the selected UTC day and pipeline filter.
                 </EmptyRow>
               )}
             </TableBody>
           </Table>
         </div>
       </Section>
+
+      {filteredConfiguredKeys.length > 0 && (
+        <Section title="Configured AI keys & pipelines" note="Active pool · today UTC">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Provider</TableHead>
+                  <TableHead>Key label</TableHead>
+                  <TableHead>Pipelines</TableHead>
+                  <TableHead className="text-right">Tasks</TableHead>
+                  <TableHead className="text-right">Requests</TableHead>
+                  <TableHead className="text-right">Errors</TableHead>
+                  <TableHead className="text-right">Failures</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredConfiguredKeys.map((item) => (
+                  <TableRow key={item.provider + ":" + item.key}>
+                    <TableCell className="capitalize">{item.provider}</TableCell>
+                    <TableCell className="whitespace-nowrap font-mono text-xs">{item.key}</TableCell>
+                    <TableCell className="min-w-44">
+                      <PipelineBadges pipelines={item.pipelines} />
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{item.tasksStarted}</TableCell>
+                    <TableCell className="text-right tabular-nums">{item.requests}</TableCell>
+                    <TableCell className="text-right tabular-nums">{item.errors}</TableCell>
+                    <TableCell className="text-right tabular-nums">{item.failures}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </Section>
+      )}
+
       <p className="text-xs text-muted-foreground">
         Rates use each row’s API-provided denominator: errors ÷ request attempts, and failures ÷
         tasks started. Credential values are never displayed; the table shows configured key labels.
