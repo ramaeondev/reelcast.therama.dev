@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Clapperboard } from "lucide-react";
+import { Clapperboard, Search } from "lucide-react";
 
 const linkCls =
   "rounded-full px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground";
@@ -8,14 +8,37 @@ const activeCls = "bg-secondary text-foreground";
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
         <Link to="/" className="flex items-center gap-2">
           <span className="flex size-9 items-center justify-center rounded-xl bg-gradient-primary text-primary-foreground">
             <Clapperboard className="size-5" />
           </span>
           <span className="font-display text-xl font-bold tracking-tight">Reelcast</span>
         </Link>
-        <nav className="flex items-center gap-1">
+        <form
+          action="/search"
+          method="get"
+          role="search"
+          className="order-3 w-full md:order-none md:mx-auto md:max-w-sm md:flex-1"
+        >
+          <label htmlFor="site-search" className="sr-only">
+            Search articles
+          </label>
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <input
+              id="site-search"
+              type="search"
+              name="q"
+              placeholder="Search articles…"
+              className="h-10 w-full rounded-full border border-input bg-card pl-9 pr-4 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            />
+          </div>
+        </form>
+        <nav className="order-2 flex w-full items-center justify-center gap-1 overflow-x-auto md:order-none md:w-auto">
           <Link
             to="/"
             className={linkCls}

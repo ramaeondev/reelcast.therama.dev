@@ -4,6 +4,7 @@ import { ArrowRight, Sparkles } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
+import { ArticleImage } from "@/components/ArticleImage";
 import type { Announcement } from "@/lib/movies.types";
 import { cn } from "@/lib/utils";
 
@@ -66,23 +67,6 @@ function SourceFavicon({
       onError={() => setFailed(true)}
       style={style}
       className="shrink-0 rounded-sm"
-    />
-  );
-}
-
-/** Publisher-hosted image. Disappears if it fails to load. */
-function StoryImage({ src, className }: { src: string | null; className?: string }) {
-  const [failed, setFailed] = useState(false);
-  if (!src || failed || !src.startsWith("https://")) return null;
-  return (
-    <img
-      src={src}
-      alt=""
-      loading="lazy"
-      decoding="async"
-      referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
-      className={cn("bg-muted object-cover", className)}
     />
   );
 }
@@ -166,9 +150,11 @@ export function NewsCard({ item }: { item: Announcement }) {
           </ul>
         )}
       </div>
-      <StoryImage
+      <ArticleImage
         src={item.image_url}
-        className="hidden h-20 w-32 shrink-0 self-center rounded-md sm:block md:h-24 md:w-40"
+        sourceUrl={item.source_url}
+        title={item.title}
+        className="h-20 w-24 self-center sm:h-24 sm:w-36"
       />
       <Link
         to="/article/$id"

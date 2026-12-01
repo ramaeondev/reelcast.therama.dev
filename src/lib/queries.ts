@@ -6,6 +6,7 @@ import {
   getCities,
   getComingSoon,
   getNowShowing,
+  searchAnnouncements,
 } from "./movies.functions";
 import type { ArticleStatus } from "./movies.functions";
 import { getStatus } from "./status.functions";
@@ -45,6 +46,13 @@ export const announcementQuery = (id: string) =>
   queryOptions({
     queryKey: ["announcement", id],
     queryFn: () => getAnnouncementById({ data: { id } }),
+    staleTime: (q) => (q.state.data?.error ? 0 : 1000 * 60 * 5),
+  });
+
+export const announcementSearchQuery = (query: string) =>
+  queryOptions({
+    queryKey: ["announcement-search", query.toLocaleLowerCase()],
+    queryFn: () => searchAnnouncements({ data: { query } }),
     staleTime: (q) => (q.state.data?.error ? 0 : 1000 * 60 * 5),
   });
 

@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowLeft, ExternalLink, Sparkles } from "lucide-react";
 import { format, formatDistanceToNowStrict, isValid, parseISO } from "date-fns";
+import { ArticleImage } from "@/components/ArticleImage";
 import { announcementQuery } from "@/lib/queries";
 
 export const Route = createFileRoute("/article/$id")({
@@ -69,16 +70,13 @@ function ArticlePage() {
             </h1>
           </header>
 
-          {article.image_url?.startsWith("https://") && (
-            <img
-              src={article.image_url}
-              alt=""
-              loading="eager"
-              decoding="async"
-              referrerPolicy="no-referrer"
-              className="mt-6 max-h-[28rem] w-full rounded-lg bg-muted object-cover"
-            />
-          )}
+          <ArticleImage
+            src={article.image_url}
+            sourceUrl={article.source_url}
+            title={article.title}
+            priority
+            className="mt-6 aspect-video w-full rounded-lg"
+          />
 
           <section
             className="mt-7 rounded-lg border bg-card p-5 sm:p-7"
@@ -99,9 +97,9 @@ function ArticlePage() {
 
           {article.ai.titles.length > 0 && (
             <section className="mt-6" aria-labelledby="mentioned-titles">
-            <h2 id="mentioned-titles" className="text-sm font-semibold">
-              Titles mentioned
-            </h2>
+              <h2 id="mentioned-titles" className="text-sm font-semibold">
+                Titles mentioned
+              </h2>
               <ul className="mt-2 flex flex-wrap gap-2">
                 {article.ai.titles.map((title) => {
                   const platform = title.platform?.name ?? title.platformText;

@@ -99,6 +99,54 @@ export const getAnnouncements = createServerFn({ method: "GET" })
     }
   });
 
+/** Search published announcements through the existing paginated API. */
+export const searchAnnouncements = createServerFn({ method: "GET" })
+  .inputValidator((d) => z.object({ query: z.string().trim().min(1).max(120) }).parse(d))
+  .handler(async ({ data }): Promise<ListResult<Announcement>> => {
+    try {
+      const stats = await apiGet<{ byStatus: { status: string; n: number }[] }>(
+        "/api/v1/announcements/stats",
+      );
+      const total = stats.byStatus.reduce((sum, row) => sum + row.n, 0);
+      const terms = data.query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+      const matches = new Map<string, Announcement>();
+      const limit = 100;
+
+      // The list API can ignore its status filter on older deployments. Scan
+      // the full counted range, then keep only completed articles.
+      for (let offset = 0; offset < total && matches.size < 100; offset += limit) {
+        const articles = await apiGet<Announcement[]>(
+          `/ott/announcements?status=done&limit=${limit}&offset=${offset}`,
+        );
+        for (const article of articles) {
+          if (!isDone(article)) continue;
+          const searchable = [
+            article.title,
+            article.publisher,
+            article.source_name,
+            article.ai.summary ?? "",
+            article.ai.category ?? "",
+            ...article.ai.titles.map((title) => title.title),
+          ]
+            .join(" ")
+            .toLocaleLowerCase();
+          if (terms.every((term) => searchable.includes(term))) matches.set(article.id, article);
+          if (matches.size >= 100) break;
+        }
+        if (articles.length < limit) break;
+      }
+
+      return {
+        data: [...matches.values()].sort(
+          (a, b) => Date.parse(b.published_at) - Date.parse(a.published_at),
+        ),
+      };
+    } catch (e) {
+      console.error(e);
+      return { data: [], error: "Article search is unavailable right now. Please try again." };
+    }
+  });
+
 /** Fetch one article for its first-party detail page. */
 export const getAnnouncementById = createServerFn({ method: "GET" })
   .inputValidator((d) => z.object({ id: z.string().min(1).max(200) }).parse(d))
