@@ -11,9 +11,23 @@ export type AiQueue = {
   sweepIntervalSeconds: number;
 };
 
+export type DailyKeyMetric = {
+  day: string;
+  provider: "deepseek" | "gemini" | "claude" | string;
+  key: string;
+  tasksStarted: number;
+  requests: number;
+  errors: number;
+  failures: number;
+  errorPercent: number;
+  failurePercent: number;
+  pipelines: string[];
+};
+
 export type AnnouncementStats = {
   queue: AiQueue;
-  analysedTodayUtc: { claude: number; deepseek: number };
+  analysedTodayUtc: { claude: number; gemini: number; deepseek: number };
+  dailyKeyMetrics?: DailyKeyMetric[];
   deepseekKeysToday: { key: string; n: number; last_hour: number }[];
   bySource: { slug: string; n: number; newest: string | null }[];
   recentErrors: {
@@ -47,6 +61,7 @@ export type OttReleaseScraperStatus = {
     deepseekRequests: number;
     deepseekRetries: number;
     claudeRequests: number;
+    geminiRequests: number;
     error?: string | null;
     stats?: { sourceErrors?: Record<string, string>; ratingsRefreshed?: number } | null;
   } | null;
