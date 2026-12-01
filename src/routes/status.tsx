@@ -1,6 +1,6 @@
 import { createFileRoute, redirect, type ErrorComponentProps } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Activity, Clapperboard, KeyRound, RefreshCw } from "lucide-react";
+import { Activity, BarChart3, Clapperboard, KeyRound, RefreshCw } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,7 @@ import { getAdminSession } from "@/lib/admin-auth.functions";
 import { AdminSignOutButton } from "@/components/AdminSignOutButton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { OttStatusPanel } from "./ott-status";
+import { StatusAnalyticsPanel } from "@/components/StatusAnalyticsPanel";
 import type { DailyKeyMetric } from "@/lib/status.types";
 
 /**
@@ -30,9 +31,11 @@ import type { DailyKeyMetric } from "@/lib/status.types";
 export const Route = createFileRoute("/status")({
   validateSearch: (
     search: Record<string, unknown>,
-  ): { statusTab: "service" | "harvest" | "keys" } => ({
+  ): { statusTab: "service" | "harvest" | "keys" | "analytics" } => ({
     statusTab:
-      search["statusTab"] === "harvest" || search["statusTab"] === "keys"
+      search["statusTab"] === "harvest" ||
+      search["statusTab"] === "keys" ||
+      search["statusTab"] === "analytics"
         ? search["statusTab"]
         : "service",
   }),
@@ -188,7 +191,12 @@ function StatusPage() {
         <Tabs
           value={statusTab}
           onValueChange={(value) => {
-            if (value === "service" || value === "harvest" || value === "keys") {
+            if (
+              value === "service" ||
+              value === "harvest" ||
+              value === "keys" ||
+              value === "analytics"
+            ) {
               void navigate({
                 search: (current) => ({ ...current, statusTab: value }),
                 replace: true,
@@ -196,7 +204,7 @@ function StatusPage() {
             }
           }}
         >
-          <TabsList className="grid h-auto w-full grid-cols-3 gap-1 rounded-lg p-1 sm:max-w-3xl">
+          <TabsList className="grid h-auto w-full grid-cols-2 gap-1 rounded-lg p-1 sm:grid-cols-4 sm:max-w-4xl">
             <TabsTrigger
               value="service"
               className="h-auto min-h-12 flex-col gap-0.5 py-2 sm:flex-row sm:gap-2"
@@ -230,6 +238,18 @@ function StatusPage() {
                 <span className="block">AI key reliability</span>
                 <span className="hidden text-xs font-normal text-muted-foreground sm:block">
                   Daily errors · failures
+                </span>
+              </span>
+            </TabsTrigger>
+            <TabsTrigger
+              value="analytics"
+              className="h-auto min-h-12 flex-col gap-0.5 py-2 sm:flex-row sm:gap-2"
+            >
+              <BarChart3 className="size-4 shrink-0" />
+              <span className="text-left">
+                <span className="block">Analytics</span>
+                <span className="hidden text-xs font-normal text-muted-foreground sm:block">
+                  All services · trends
                 </span>
               </span>
             </TabsTrigger>
@@ -470,6 +490,17 @@ function StatusPage() {
               </p>
             </div>
             <KeyErrorsTab metrics={stats?.dailyKeyMetrics ?? []} />
+          </TabsContent>
+
+          <TabsContent value="analytics" className="mt-5 space-y-4">
+            <div>
+              <h2 className="text-lg font-semibold">Analytics</h2>
+              <p className="text-sm text-muted-foreground">
+                Cross-service insights across announcements, OTT releases, theatrical PVR, TMDB
+                enrichment, ratings, and notifications.
+              </p>
+            </div>
+            <StatusAnalyticsPanel now={now} />
           </TabsContent>
         </Tabs>
       </div>

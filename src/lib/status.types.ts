@@ -111,6 +111,161 @@ export type StatusResult = {
   error?: string;
 };
 
+export type AnalyticsData = {
+  overview: {
+    totalAnnouncements: number;
+    ottAnnouncements: number;
+    announcementsDone: number;
+    announcementsFailed: number;
+    announcementsPending: number;
+    totalAiInputTokens: number;
+    totalAiOutputTokens: number;
+    totalOttReleases: number;
+    ottMovies: number;
+    ottTv: number;
+    ottUpcoming: number;
+    ottNeedsReview: number;
+    nowShowingFilms: number;
+    upcomingMovies: number;
+    activeCities: number;
+    totalNotificationsSent: number;
+    totalTmdbMatched: number;
+    totalRatedTitles: number;
+  };
+  announcements: {
+    dailyTrend: { day: string; total: number; ott: number; done: number; failed: number }[];
+    byCategory: { category: string; count: number; ottCount: number }[];
+    bySource: {
+      slug: string;
+      name: string;
+      publisher: string;
+      isActive: boolean;
+      total: number;
+      ottCount: number;
+      doneCount: number;
+      failedCount: number;
+      newest: string | null;
+    }[];
+    byAiProvider: {
+      provider: string;
+      model: string;
+      count: number;
+      inputTokens: number;
+      outputTokens: number;
+    }[];
+    duplicates: { duplicateClusters: number; extraCopies: number };
+  };
+  ottReleases: {
+    byPlatform: {
+      platformKey: string;
+      platformName: string;
+      total: number;
+      movies: number;
+      tv: number;
+      matched: number;
+      upcoming: number;
+    }[];
+    byLanguage: { language: string; count: number }[];
+    scrapeRuns: {
+      id: string;
+      trigger: string;
+      status: string;
+      startedAt: string;
+      finishedAt: string | null;
+      durationSec: number | null;
+      articlesDiscovered: number;
+      articlesScraped: number;
+      releasesExtracted: number;
+      releasesStored: number;
+      tmdbMatched: number;
+      conflicts: number;
+      errors: number;
+    }[];
+    sourceContributions: {
+      sourceKey: string;
+      sourceName: string;
+      authority: string;
+      isActive: boolean;
+      observations: number;
+    }[];
+  };
+  theatrical: {
+    byCity: { slug: string; name: string; nowShowing: number; upcoming: number }[];
+    upcomingByStatus: { status: string; count: number }[];
+    byLanguage: { language: string; nowShowing: number; upcoming: number }[];
+    byGenre: { genre: string; count: number }[];
+    dateChanges: { change: string; count: number }[];
+    recentDateChanges: {
+      title: string;
+      city: string | null;
+      oldDate: string | null;
+      newDate: string | null;
+      change: string;
+      seenAt: string;
+    }[];
+  };
+  enrichment: {
+    tmdbMappings: { status: string; count: number; avgConfidence: number | null }[];
+    tmdbSuggestions: { status: string; count: number }[];
+    ratingsSummary: {
+      movieRated: number;
+      movieImdb: number;
+      movieRt: number;
+      movieAvgImdb: number | null;
+      movieAvgRt: number | null;
+      tvRated: number;
+      tvImdb: number;
+      tvRt: number;
+      tvAvgImdb: number | null;
+      tvAvgRt: number | null;
+    };
+    topRatedMovies: {
+      tmdbId: number;
+      title: string;
+      imdbRating: number;
+      imdbVotes: number | null;
+      tomatometer: number | null;
+      metacritic: number | null;
+    }[];
+  };
+  notifications: {
+    byEventType: {
+      eventType: string;
+      total: number;
+      sent: number;
+      pending: number;
+      failed: number;
+    }[];
+    byDestination: {
+      destination: string;
+      total: number;
+      sent: number;
+      pending: number;
+      failed: number;
+      avgAttempts: number | null;
+      lastSentAt: string | null;
+    }[];
+    dailyVolume: { day: string; slack: number; telegram: number; failed: number }[];
+  };
+  aiUsage: {
+    dailyMetrics: {
+      day: string;
+      provider: string;
+      tasksStarted: number;
+      requests: number;
+      errors: number;
+      failures: number;
+    }[];
+    claudeDailyUsage: { day: string; requests: number }[];
+  };
+};
+
+export type AnalyticsResult = {
+  analytics: AnalyticsData | null;
+  fetchedAt: string;
+  error?: string;
+};
+
 export type Tone = "ok" | "warn" | "bad";
 
 /** Working / idle / stuck. Stuck = items due while nothing was analysed for 15 min (or 3 sweeps, if longer). */

@@ -9,7 +9,7 @@ import {
   searchAnnouncements,
 } from "./movies.functions";
 import type { ArticleStatus } from "./movies.functions";
-import { getStatus } from "./status.functions";
+import { getAnalytics, getStatus } from "./status.functions";
 
 const STALE = 1000 * 60 * 30;
 
@@ -65,6 +65,14 @@ export const statusQuery = () =>
     queryFn: () => getStatus(),
     staleTime: 0,
     refetchInterval: STATUS_REFRESH_MS,
+  });
+
+export const analyticsQuery = () =>
+  queryOptions({
+    queryKey: ["status-analytics"],
+    queryFn: () => getAnalytics(),
+    staleTime: 60_000,
+    refetchInterval: 60_000,
   });
 
 export const announcementTotalsQuery = () =>
