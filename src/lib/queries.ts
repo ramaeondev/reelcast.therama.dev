@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import {
   getAnnouncements,
   getAnnouncementById,
@@ -72,6 +72,7 @@ export const analyticsQuery = (days: AnalyticsDays = "30") =>
   queryOptions({
     queryKey: ["status-analytics", days],
     queryFn: () => getAnalytics({ data: { days } }),
+    placeholderData: keepPreviousData,
     staleTime: 60_000,
     refetchInterval: 60_000,
   });
@@ -80,6 +81,7 @@ export const publicStatsQuery = (days: AnalyticsDays = "30") =>
   queryOptions({
     queryKey: ["public-stats", days],
     queryFn: () => getPublicStats({ data: { days } }),
+    placeholderData: keepPreviousData,
     staleTime: 1000 * 60 * 5,
   });
 

@@ -74,8 +74,8 @@ export const getPublicStats = createServerFn({ method: "GET" })
         stats: {
           windowDays: a.windowDays,
           overview: {
-            totalArticles: a.overview.totalArticles,
-            ottRelevantArticles: a.overview.ottRelevantArticles,
+            totalArticles: a.overview.totalAnnouncements,
+            ottRelevantArticles: a.overview.ottAnnouncements,
             totalOttReleases: a.overview.totalOttReleases,
             ottMovies: a.overview.ottMovies,
             ottTv: a.overview.ottTv,
