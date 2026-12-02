@@ -56,6 +56,9 @@ export function SiteHeader() {
           <Link to="/ott" className={linkCls} activeProps={{ className: activeCls }}>
             OTT releases
           </Link>
+          <Link to="/stats" className={linkCls} activeProps={{ className: activeCls }}>
+            Stats
+          </Link>
         </nav>
       </div>
     </header>

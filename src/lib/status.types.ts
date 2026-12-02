@@ -345,6 +345,71 @@ export type AnalyticsResult = {
   error?: string;
 };
 
+export type PublicStatsData = {
+  windowDays: number | null;
+  overview: {
+    totalArticles: number;
+    ottRelevantArticles: number;
+    totalOttReleases: number;
+    ottMovies: number;
+    ottTv: number;
+    ottUpcoming: number;
+    nowShowingFilms: number;
+    upcomingMovies: number;
+    activeCities: number;
+    totalRatedTitles: number;
+  };
+  ottReleases: {
+    byPlatform: {
+      platformKey: string;
+      platformName: string;
+      total: number;
+      movies: number;
+      tv: number;
+      upcoming: number;
+    }[];
+    byLanguage: { language: string; count: number }[];
+  };
+  theatrical: {
+    byCity: { slug: string; name: string; nowShowing: number; upcoming: number }[];
+    byLanguage: { language: string; nowShowing: number; upcoming: number }[];
+    byGenre: { genre: string; count: number }[];
+  };
+  news: {
+    dailyTrend: { day: string; total: number; ott: number }[];
+    byCategory: { category: string; count: number; ottCount: number }[];
+    byPublisher: { slug: string; name: string; publisher: string; total: number; newest: string | null }[];
+  };
+  upcomingTimeline: {
+    day: string;
+    ottMovies: number;
+    ottTv: number;
+    theatrical: number;
+  }[];
+  ratings: {
+    movieRated: number;
+    movieAvgImdb: number | null;
+    movieAvgRt: number | null;
+    tvRated: number;
+    tvAvgImdb: number | null;
+    tvAvgRt: number | null;
+    topRatedMovies: {
+      tmdbId: number;
+      title: string;
+      imdbRating: number;
+      imdbVotes: number | null;
+      tomatometer: number | null;
+      metacritic: number | null;
+    }[];
+  };
+};
+
+export type PublicStatsResult = {
+  stats: PublicStatsData | null;
+  fetchedAt: string;
+  error?: string;
+};
+
 export type Tone = "ok" | "warn" | "bad";
 
 /** Working / idle / stuck. Stuck = items due while nothing was analysed for 15 min (or 3 sweeps, if longer). */

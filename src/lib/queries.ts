@@ -9,7 +9,7 @@ import {
   searchAnnouncements,
 } from "./movies.functions";
 import type { ArticleStatus } from "./movies.functions";
-import { getAnalytics, getStatus } from "./status.functions";
+import { getAnalytics, getPublicStats, getStatus } from "./status.functions";
 import type { AnalyticsDays } from "./status.types";
 
 const STALE = 1000 * 60 * 30;
@@ -74,6 +74,13 @@ export const analyticsQuery = (days: AnalyticsDays = "30") =>
     queryFn: () => getAnalytics({ data: { days } }),
     staleTime: 60_000,
     refetchInterval: 60_000,
+  });
+
+export const publicStatsQuery = (days: AnalyticsDays = "30") =>
+  queryOptions({
+    queryKey: ["public-stats", days],
+    queryFn: () => getPublicStats({ data: { days } }),
+    staleTime: 1000 * 60 * 5,
   });
 
 export const announcementTotalsQuery = () =>

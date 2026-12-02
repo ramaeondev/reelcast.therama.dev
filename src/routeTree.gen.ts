@@ -16,6 +16,7 @@ import { Route as NowShowingRouteImport } from './routes/now-showing'
 import { Route as OttRouteImport } from './routes/ott'
 import { Route as OttStatusRouteImport } from './routes/ott-status'
 import { Route as SearchRouteImport } from './routes/search'
+import { Route as StatsRouteImport } from './routes/stats'
 import { Route as StatusRouteImport } from './routes/status'
 import { Route as AdminLoginRouteImport } from './routes/admin/login'
 import { Route as ArticleIdRouteImport } from './routes/article.$id'
@@ -55,6 +56,11 @@ const SearchRoute = SearchRouteImport.update({
   path: '/search',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StatsRoute = StatsRouteImport.update({
+  id: '/stats',
+  path: '/stats',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StatusRoute = StatusRouteImport.update({
   id: '/status',
   path: '/status',
@@ -79,6 +85,7 @@ export interface FileRoutesByFullPath {
   '/ott': typeof OttRoute
   '/ott-status': typeof OttStatusRoute
   '/search': typeof SearchRoute
+  '/stats': typeof StatsRoute
   '/status': typeof StatusRoute
   '/admin/login': typeof AdminLoginRoute
   '/article/$id': typeof ArticleIdRoute
@@ -91,6 +98,7 @@ export interface FileRoutesByTo {
   '/ott': typeof OttRoute
   '/ott-status': typeof OttStatusRoute
   '/search': typeof SearchRoute
+  '/stats': typeof StatsRoute
   '/status': typeof StatusRoute
   '/admin/login': typeof AdminLoginRoute
   '/article/$id': typeof ArticleIdRoute
@@ -104,6 +112,7 @@ export interface FileRoutesById {
   '/ott': typeof OttRoute
   '/ott-status': typeof OttStatusRoute
   '/search': typeof SearchRoute
+  '/stats': typeof StatsRoute
   '/status': typeof StatusRoute
   '/admin/login': typeof AdminLoginRoute
   '/article/$id': typeof ArticleIdRoute
@@ -118,6 +127,7 @@ export interface FileRouteTypes {
     | '/ott'
     | '/ott-status'
     | '/search'
+    | '/stats'
     | '/status'
     | '/admin/login'
     | '/article/$id'
@@ -130,6 +140,7 @@ export interface FileRouteTypes {
     | '/ott'
     | '/ott-status'
     | '/search'
+    | '/stats'
     | '/status'
     | '/admin/login'
     | '/article/$id'
@@ -142,6 +153,7 @@ export interface FileRouteTypes {
     | '/ott'
     | '/ott-status'
     | '/search'
+    | '/stats'
     | '/status'
     | '/admin/login'
     | '/article/$id'
@@ -155,6 +167,7 @@ export interface RootRouteChildren {
   OttRoute: typeof OttRoute
   OttStatusRoute: typeof OttStatusRoute
   SearchRoute: typeof SearchRoute
+  StatsRoute: typeof StatsRoute
   StatusRoute: typeof StatusRoute
   AdminLoginRoute: typeof AdminLoginRoute
   ArticleIdRoute: typeof ArticleIdRoute
@@ -211,6 +224,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SearchRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/stats': {
+      id: '/stats'
+      path: '/stats'
+      fullPath: '/stats'
+      preLoaderRoute: typeof StatsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/status': {
       id: '/status'
       path: '/status'
@@ -243,6 +263,7 @@ const rootRouteChildren: RootRouteChildren = {
   OttRoute: OttRoute,
   OttStatusRoute: OttStatusRoute,
   SearchRoute: SearchRoute,
+  StatsRoute: StatsRoute,
   StatusRoute: StatusRoute,
   AdminLoginRoute: AdminLoginRoute,
   ArticleIdRoute: ArticleIdRoute,
