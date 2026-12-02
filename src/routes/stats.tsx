@@ -74,6 +74,15 @@ function fmtDayShort(day: string): string {
   return parts.length === 3 ? `${parts[1]}/${parts[2]}` : day;
 }
 
+function fmtDayFull(day: string): string {
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString(undefined, {
+    timeZone: "UTC",
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
 function fmtCategory(value: string): string {
   return value.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
@@ -369,6 +378,57 @@ function PublicStatsPage() {
                 </div>
               </Section>
             </div>
+
+            <Section
+              title="Day-wise articles added"
+              note={
+                stats.news.dailyTrend.length > 0
+                  ? `${stats.news.dailyTrend.length} days · avg ${Math.round(
+                      stats.news.dailyTrend.reduce((sum, d) => sum + d.total, 0) /
+                        stats.news.dailyTrend.length,
+                    )}/day`
+                  : windowLabel
+              }
+            >
+              <div className="max-h-80 overflow-y-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Date</TableHead>
+                      <TableHead className="text-right">Articles added</TableHead>
+                      <TableHead className="text-right">OTT related</TableHead>
+                      <TableHead className="text-right">Other news</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {stats.news.dailyTrend
+                      .slice()
+                      .reverse()
+                      .map((d) => (
+                        <TableRow key={d.day}>
+                          <TableCell className="whitespace-nowrap font-medium">
+                            {fmtDayFull(d.day)}
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums font-medium">
+                            {d.total}
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums">{d.ott}</TableCell>
+                          <TableCell className="text-right tabular-nums text-muted-foreground">
+                            {Math.max(0, d.total - d.ott)}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    {stats.news.dailyTrend.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={4} className="text-muted-foreground">
+                          No daily article counts available for this range.
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            </Section>
 
             <div className="grid gap-4 lg:grid-cols-3">
               <Section title="Top OTT languages">
