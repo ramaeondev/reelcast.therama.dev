@@ -104,17 +104,14 @@ export const searchAnnouncements = createServerFn({ method: "GET" })
   .inputValidator((d) => z.object({ query: z.string().trim().min(1).max(120) }).parse(d))
   .handler(async ({ data }): Promise<ListResult<Announcement>> => {
     try {
-      const stats = await apiGet<{ byStatus: { status: string; n: number }[] }>(
-        "/api/v1/announcements/stats",
-      );
-      const total = stats.byStatus.reduce((sum, row) => sum + row.n, 0);
       const terms = data.query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
       const matches = new Map<string, Announcement>();
       const limit = 100;
+      const maxScan = 5_000;
 
-      // The list API can ignore its status filter on older deployments. Scan
-      // the full counted range, then keep only completed articles.
-      for (let offset = 0; offset < total && matches.size < 100; offset += limit) {
+      // Paginate directly without calling the auth-gated stats endpoint;
+      // keep only completed articles in case an older deployment ignores status.
+      for (let offset = 0; offset < maxScan && matches.size < 100; offset += limit) {
         const articles = await apiGet<Announcement[]>(
           `/ott/announcements?status=done&limit=${limit}&offset=${offset}`,
         );
@@ -165,21 +162,13 @@ export const getAnnouncementById = createServerFn({ method: "GET" })
       }
     }
 
-    // Fall back to the list and counts endpoints used by the articles page, so
+    // Fall back to the paginated list endpoint used by the articles page, so
     // direct article URLs work without requiring a dedicated API detail route.
     try {
-      const stats = await apiGet<{ byStatus: { status: string; n: number }[] }>(
-        "/api/v1/announcements/stats",
-      );
-      const totals = { done: 0, pending: 0 };
-      for (const row of stats.byStatus) {
-        totals[row.status === "done" ? "done" : "pending"] += row.n;
-      }
-
       const limit = 100;
-      const totalArticles = totals.done + totals.pending;
+      const maxScan = 5_000;
       for (const status of ARTICLE_STATUSES) {
-        for (let offset = 0; offset < totalArticles; offset += limit) {
+        for (let offset = 0; offset < maxScan; offset += limit) {
           const articles = await apiGet<Announcement[]>(
             `/ott/announcements?status=${status}&limit=${limit}&offset=${offset}`,
           );
