@@ -13,9 +13,7 @@ export const Route = createFileRoute("/article/$id")({
     return {
       meta: [
         { title: article ? `${article.title} — Reelcast` : "Article — Reelcast" },
-        ...(article?.ai.summary
-          ? [{ name: "description", content: article.ai.summary }]
-          : []),
+        ...(article?.ai.summary ? [{ name: "description", content: article.ai.summary }] : []),
         { property: "og:type", content: "article" },
       ],
     };
@@ -27,6 +25,7 @@ function ArticlePage() {
   const { id } = Route.useParams();
   const { data: result } = useSuspenseQuery(announcementQuery(id));
   const article = result.data;
+  const generatedAt = article?.ai.analyzedAt ? formatGeneratedTime(article.ai.analyzedAt) : null;
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-8 sm:py-10">
@@ -78,18 +77,22 @@ function ArticlePage() {
             className="mt-6 aspect-video w-full rounded-lg"
           />
 
-          <section
-            className="mt-7 rounded-lg border bg-card p-5 sm:p-7"
-            aria-labelledby="summary"
-          >
+          <section className="mt-7 rounded-lg border bg-card p-5 sm:p-7" aria-labelledby="summary">
             <h2 id="summary" className="flex items-center gap-2 font-display text-xl font-semibold">
               <Sparkles className="size-4 text-primary" />
               Article summary
             </h2>
             {article.ai.summary ? (
-              <p className="mt-3 whitespace-pre-line leading-relaxed text-foreground/90">
-                {article.ai.summary}
-              </p>
+              <>
+                <p className="mt-3 whitespace-pre-line leading-relaxed text-foreground/90">
+                  {article.ai.summary}
+                </p>
+                <p className="mt-3 text-xs text-muted-foreground">
+                  Summary by {modelName(article.ai.model)}
+                  {generatedAt && <> · generated {generatedAt}</>}. AI-generated from the original
+                  article; read it for full details.
+                </p>
+              </>
             ) : (
               <p className="mt-3 text-muted-foreground">A summary is not available yet.</p>
             )}
@@ -130,6 +133,30 @@ function ArticlePage() {
       )}
     </main>
   );
+}
+
+const MODEL_NAMES: Record<string, string> = {
+  "claude-haiku-5-5": "Claude Haiku 5.5",
+  "deepseek-v4.1-flash-free": "DeepSeek V4.1 Flash",
+};
+
+function modelName(id?: string | null): string {
+  return id ? (MODEL_NAMES[id] ?? id) : "AI";
+}
+
+function formatGeneratedTime(value: string): string | null {
+  const date = parseISO(value);
+  if (!isValid(date)) return null;
+  return new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+    timeZoneName: "short",
+  }).format(date);
 }
 
 function PublishedTime({ value }: { value: string }) {

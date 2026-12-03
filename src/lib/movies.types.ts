@@ -86,5 +86,8 @@ export type Announcement = {
     category: string | null;
     summary: string | null;
     titles: AnnouncementTitle[];
+    provider?: string | null;
+    model?: string | null;
+    analyzedAt?: string | null;
   };
 };
