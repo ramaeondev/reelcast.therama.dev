@@ -127,3 +127,45 @@ export function clearAdminSession() {
     path: "/",
   });
 }
+
+function verifyBasicAuthHeader(authorization: string) {
+  const match = /^Basic\s+([A-Za-z0-9+/]+=*)$/i.exec(authorization.trim());
+  if (!match) return false;
+  try {
+    const binary = atob(match[1]);
+    const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+    const decoded = new TextDecoder().decode(bytes);
+    const separator = decoded.indexOf(":");
+    if (separator < 0) return false;
+    return verifyAdminCredentials(decoded.slice(0, separator), decoded.slice(separator + 1));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Authorizes programmatic or browser API requests using either HTTP Basic Auth
+ * or the signed admin session cookie. Returns a 401/503 Response if unauthorized, or null.
+ */
+export async function authorizeAdminApiRequest(request: Request): Promise<Response | null> {
+  if (!isAdminLoginConfigured()) {
+    return Response.json(
+      { error: "Admin credentials are not configured." },
+      { status: 503, headers: { "cache-control": "no-store" } },
+    );
+  }
+  const authorization = request.headers.get("authorization") ?? "";
+  if (verifyBasicAuthHeader(authorization) || (await isAdminSessionValid())) {
+    return null;
+  }
+  return Response.json(
+    { error: "Unauthorized" },
+    {
+      status: 401,
+      headers: {
+        "cache-control": "no-store",
+        "www-authenticate": 'Basic realm="Reelcast status", charset="UTF-8"',
+      },
+    },
+  );
+}

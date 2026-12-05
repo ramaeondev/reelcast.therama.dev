@@ -19,6 +19,8 @@ import { Route as SearchRouteImport } from './routes/search'
 import { Route as StatsRouteImport } from './routes/stats'
 import { Route as StatusRouteImport } from './routes/status'
 import { Route as AdminLoginRouteImport } from './routes/admin/login'
+import { Route as ApiAnalyticsRouteImport } from './routes/api/analytics'
+import { Route as ApiStatusRouteImport } from './routes/api/status'
 import { Route as ArticleIdRouteImport } from './routes/article.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -71,6 +73,16 @@ const AdminLoginRoute = AdminLoginRouteImport.update({
   path: '/admin/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAnalyticsRoute = ApiAnalyticsRouteImport.update({
+  id: '/api/analytics',
+  path: '/api/analytics',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiStatusRoute = ApiStatusRouteImport.update({
+  id: '/api/status',
+  path: '/api/status',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ArticleIdRoute = ArticleIdRouteImport.update({
   id: '/article/$id',
   path: '/article/$id',
@@ -88,6 +100,8 @@ export interface FileRoutesByFullPath {
   '/stats': typeof StatsRoute
   '/status': typeof StatusRoute
   '/admin/login': typeof AdminLoginRoute
+  '/api/analytics': typeof ApiAnalyticsRoute
+  '/api/status': typeof ApiStatusRoute
   '/article/$id': typeof ArticleIdRoute
 }
 export interface FileRoutesByTo {
@@ -101,6 +115,8 @@ export interface FileRoutesByTo {
   '/stats': typeof StatsRoute
   '/status': typeof StatusRoute
   '/admin/login': typeof AdminLoginRoute
+  '/api/analytics': typeof ApiAnalyticsRoute
+  '/api/status': typeof ApiStatusRoute
   '/article/$id': typeof ArticleIdRoute
 }
 export interface FileRoutesById {
@@ -115,6 +131,8 @@ export interface FileRoutesById {
   '/stats': typeof StatsRoute
   '/status': typeof StatusRoute
   '/admin/login': typeof AdminLoginRoute
+  '/api/analytics': typeof ApiAnalyticsRoute
+  '/api/status': typeof ApiStatusRoute
   '/article/$id': typeof ArticleIdRoute
 }
 export interface FileRouteTypes {
@@ -130,6 +148,8 @@ export interface FileRouteTypes {
     | '/stats'
     | '/status'
     | '/admin/login'
+    | '/api/analytics'
+    | '/api/status'
     | '/article/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -143,6 +163,8 @@ export interface FileRouteTypes {
     | '/stats'
     | '/status'
     | '/admin/login'
+    | '/api/analytics'
+    | '/api/status'
     | '/article/$id'
   id:
     | '__root__'
@@ -156,6 +178,8 @@ export interface FileRouteTypes {
     | '/stats'
     | '/status'
     | '/admin/login'
+    | '/api/analytics'
+    | '/api/status'
     | '/article/$id'
   fileRoutesById: FileRoutesById
 }
@@ -170,6 +194,8 @@ export interface RootRouteChildren {
   StatsRoute: typeof StatsRoute
   StatusRoute: typeof StatusRoute
   AdminLoginRoute: typeof AdminLoginRoute
+  ApiAnalyticsRoute: typeof ApiAnalyticsRoute
+  ApiStatusRoute: typeof ApiStatusRoute
   ArticleIdRoute: typeof ArticleIdRoute
 }
 
@@ -245,6 +271,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/analytics': {
+      id: '/api/analytics'
+      path: '/api/analytics'
+      fullPath: '/api/analytics'
+      preLoaderRoute: typeof ApiAnalyticsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/status': {
+      id: '/api/status'
+      path: '/api/status'
+      fullPath: '/api/status'
+      preLoaderRoute: typeof ApiStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/article/$id': {
       id: '/article/$id'
       path: '/article/$id'
@@ -266,6 +306,8 @@ const rootRouteChildren: RootRouteChildren = {
   StatsRoute: StatsRoute,
   StatusRoute: StatusRoute,
   AdminLoginRoute: AdminLoginRoute,
+  ApiAnalyticsRoute: ApiAnalyticsRoute,
+  ApiStatusRoute: ApiStatusRoute,
   ArticleIdRoute: ArticleIdRoute,
 }
 export const routeTree = rootRouteImport
