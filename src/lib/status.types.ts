@@ -13,7 +13,7 @@ export type AiQueue = {
 
 export type DailyKeyMetric = {
   day: string;
-  provider: "deepseek" | "gemini" | "claude" | string;
+  provider: "ollama" | "deepseek" | "gemini" | "claude" | string;
   key: string;
   tasksStarted: number;
   requests: number;
@@ -25,7 +25,7 @@ export type DailyKeyMetric = {
 };
 
 export type ConfiguredAiKey = {
-  provider: "deepseek" | "gemini" | "claude" | string;
+  provider: "ollama" | "deepseek" | "gemini" | "claude" | string;
   key: string;
   pipelines: string[];
   tasksStarted: number;
@@ -36,7 +36,9 @@ export type ConfiguredAiKey = {
 
 export type AnnouncementStats = {
   queue: AiQueue;
-  analysedTodayUtc: { claude: number; gemini: number; deepseek: number };
+  analysedTodayUtc: { ollama?: number; claude: number; gemini: number; deepseek: number };
+  announcementProviderOrder?: string[];
+  ollamaModel?: string | null;
   configuredAiKeys?: ConfiguredAiKey[];
   geminiModelSequence?: string[];
   tmdbSuggestions?: {

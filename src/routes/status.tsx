@@ -345,7 +345,8 @@ function PlatformHealthTab({
   const activeKeysCount = stats?.deepseekKeysToday.filter((k) => k.last_hour > 0).length ?? 0;
   const totalDeepseekKeys = stats?.deepseekKeysToday.length ?? 0;
   const totalAnalysedToday = stats
-    ? stats.analysedTodayUtc.deepseek +
+    ? (stats.analysedTodayUtc.ollama ?? 0) +
+      stats.analysedTodayUtc.deepseek +
       stats.analysedTodayUtc.gemini +
       stats.analysedTodayUtc.claude
     : 0;
@@ -363,7 +364,9 @@ function PlatformHealthTab({
           <p className="text-sm text-muted-foreground">
             {inScrapingWindow
               ? "Announcement AI analysis is paused so all 12 DeepSeek keys are dedicated to OTT scraping (10 workers) and PVR disambiguation (1+1)."
-              : "Unified 12-key DeepSeek pool active on announcement analysis, with Gemini and Claude backups."}
+              : stats?.ollamaModel
+                ? `Local Ollama (${stats.ollamaModel}) primary on announcement analysis, with Gemini and Claude backups.`
+                : "Unified 12-key DeepSeek pool active on announcement analysis, with Gemini and Claude backups."}
           </p>
         </div>
         <div className="flex items-center gap-2 rounded-lg border bg-background/80 px-3 py-2 text-xs text-muted-foreground">
@@ -440,7 +443,12 @@ function PlatformHealthTab({
           <div className="grid gap-4 lg:grid-cols-5">
             <div className="space-y-4 lg:col-span-2">
               <Section title="Provider mix today" note="(UTC)">
-                <div className="grid grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                  <Tile
+                    label="Ollama"
+                    value={stats.analysedTodayUtc.ollama ?? 0}
+                    sub={stats.ollamaModel ?? "local"}
+                  />
                   <Tile label="DeepSeek" value={stats.analysedTodayUtc.deepseek} sub="12 keys" />
                   <Tile label="Gemini" value={stats.analysedTodayUtc.gemini} sub="1st backup" />
                   <Tile

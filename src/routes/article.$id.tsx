@@ -88,7 +88,7 @@ function ArticlePage() {
                   {article.ai.summary}
                 </p>
                 <p className="mt-3 text-xs text-muted-foreground">
-                  Summary by {modelName(article.ai.model)}
+                  Summary by {article.ai.modelName ?? article.ai.model ?? "AI"}
                   {generatedAt && <> · generated {generatedAt}</>}. AI-generated from the original
                   article; read it for full details.
                 </p>
@@ -133,15 +133,6 @@ function ArticlePage() {
       )}
     </main>
   );
-}
-
-const MODEL_NAMES: Record<string, string> = {
-  "claude-haiku-5-5": "Claude Haiku 5.5",
-  "deepseek-v4.1-flash-free": "DeepSeek V4.1 Flash",
-};
-
-function modelName(id?: string | null): string {
-  return id ? (MODEL_NAMES[id] ?? id) : "AI";
 }
 
 function formatGeneratedTime(value: string): string | null {
